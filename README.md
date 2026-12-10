@@ -52,7 +52,11 @@ Devanagari.
 
 ## Running from the source
 
-You need Python 3 and wxPython. accessible_output2 lets the program speak through NVDA, JAWS and other
+The easy way on Windows: double-click `run_from_source.cmd`. It finds Python, installs wxPython and
+accessible_output2 the first time, and opens the program. When something goes wrong it says what and waits
+for a key, so a screen reader can read the message.
+
+By hand: you need Python 3 and wxPython. accessible_output2 lets the program speak through NVDA, JAWS and other
 screen readers; without it the program can speak through NVDA when nvdaControllerClient64.dll is next
 to the program.
 
