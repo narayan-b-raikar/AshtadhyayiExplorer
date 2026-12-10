@@ -47,6 +47,12 @@ SANSKRIT = {
     "Top level.": "अग्रस्तरः।", "No more history.": "इतिहासः नास्ति।",
     "Sutra number (for example 1.1.1)": "सूत्रसङ्ख्या (यथा 1.1.1)",
     "Language of menus": "मेनूभाषा", "Script of the texts": "पाठलिपिः",
+    "Adhyaya": "अध्यायः", "Pada": "पादः", "Kanda": "काण्डः", "Sutra": "सूत्रम्", "Dhatu": "धातुः", "Word": "शब्दः",
+    "Your note": "टिप्पणी", "Added": "योजितम्", "Searching...": "अन्विष्यते...", "No more items.": "अन्ये विषयाः न सन्ति।",
+    "Go to sutra": "सूत्रं गच्छ", "Go to dhatu": "धातुं गच्छ", "References": "सन्दर्भाः", "Dictionaries": "कोशाः",
+    "Look up in the dictionaries": "कोशान्वेषणम्", "Search everywhere": "सर्वत्र अन्विष्य",
+    "Search the commentaries": "व्याख्यानान्वेषणम्", "Filter": "छेदनम्", "Keys": "कुञ्जिकाः", "About": "परिचयः",
+    "Write a note": "टिप्पणीं लिख", "Font size": "अक्षरपरिमाणम्", "{n} found.": "{n} लब्धानि।",
 }
 
 

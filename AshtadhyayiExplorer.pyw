@@ -1,0 +1,50 @@
+# Ashtadhyayi Explorer, an accessible desktop explorer for the texts of ashtadhyayi.com.
+# License: GNU General Public License v3 (GPL-3.0)
+
+"""Start the program.
+
+    pythonw AshtadhyayiExplorer.pyw              settings and notes in the data folder next to the program
+    pythonw AshtadhyayiExplorer.pyw --data DIR   settings and notes in DIR
+"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from ashx import NAME, appstate, i18n  # noqa: E402
+
+
+def _dataArgument(args):
+    if "--data" in args:
+        index = args.index("--data")
+        if index + 1 < len(args):
+            return args[index + 1]
+    return None
+
+
+def _logUncaught(kind, value, trace):
+    try:
+        import traceback
+        from ashx.common import logError
+        logError("Uncaught " + "".join(traceback.format_exception(kind, value, trace)))
+    except Exception:
+        pass
+    sys.__excepthook__(kind, value, trace)
+
+
+def main():
+    i18n.install("en")
+    appstate.init(_dataArgument(sys.argv[1:]))
+    i18n.install(appstate.settings.option("language"))
+    sys.excepthook = _logUncaught
+    import wx
+    from ashx.mainwin import MainFrame
+    app = wx.App(False)
+    app.SetAppName(NAME)
+    MainFrame()
+    app.MainLoop()
+
+
+if __name__ == "__main__":
+    main()
