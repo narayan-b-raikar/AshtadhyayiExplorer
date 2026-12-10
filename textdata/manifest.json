@@ -1,0 +1,281 @@
+{
+"repo": "ashtadhyayi-com/data",
+"files": {
+"bhushanasara/data.txt": [
+"fca3af61390e75893fb3ce0d5089aa32d7006636",
+347484
+],
+"fit/data.txt": [
+"1597c274d7108c70e24217e2176764f3bfbb1699",
+32195
+],
+"ganapath/data.txt": [
+"78f8364d86de015c1e523a7d454d983b518ee5b4",
+178672
+],
+"krut/groups.txt": [
+"377ac6ea9116d9381e79384a258f5496218c6ffc",
+7346
+],
+"krut/prakruti.txt": [
+"68d9b061615f883c2fd475ffa83e0da397db2b92",
+55646
+],
+"krut/pratyay.txt": [
+"e77eec276845803a31b24e507a2686b9bfcc366b",
+22338
+],
+"linganushasanam/data.txt": [
+"aec2efc06a0e36f4b507d020357ecfb1da69ebd9",
+63299
+],
+"mahabhashyam/1.txt": [
+"a515a26a4212bba0dafdb69c900c4e9b04372a94",
+355460
+],
+"mahabhashyam/2.txt": [
+"86ed0d9841f9189f082230d0effb5d65b30fbb46",
+178644
+],
+"paramalaghumanjoosha/data.txt": [
+"cac51502e77da3b6019e5fa4dc480c712d4392f2",
+238498
+],
+"paribhashendushekhar/data.txt": [
+"4b8b264224ec890a354a0bf0bf1ff3a677df2cac",
+344369
+],
+"pratyahara/data.txt": [
+"c7b9493317f9bf7df8bb6e7c0f70ace910ced049",
+13417
+],
+"shabda/data2.txt": [
+"2ec29ddb532e33b75f584574fd037472914ae56b",
+10173316
+],
+"shabda/shabda_meanings.txt": [
+"1fbd0b996f6b849c1b2ce92422cafcbe19b3bf90",
+15702830
+],
+"shabda/shabdaprakriya.txt": [
+"a0c83d08f10378448ef1d594c67c5faa2c5b8f78",
+3127781
+],
+"shiksha/aapishali_sutra_patha.txt": [
+"f212b6b464f00a06700f48330f5d419dad5eda58",
+17620
+],
+"shiksha/data.txt": [
+"25352126b173dcd38cf1a7ccc9bc6aa5b9f511a0",
+65988
+],
+"shiksha/laghu_patha.txt": [
+"e819c8e4623cc01edf77e904691dcaf1a995d84d",
+12438
+],
+"shiksha/vriddha_patha.txt": [
+"27ed059f180221d44a316b7c61f5dfbfae784ba9",
+19523
+],
+"shivasutra/data.txt": [
+"4a1f32e536928afdcee38bf81f99b2032e3c021f",
+99514
+],
+"ska/data.txt": [
+"44eb948629c8f5416e0255dedf4e4f5ffc8d1f29",
+1333587
+],
+"sutraani/balamanorama.txt": [
+"c4002fade0835db7534ff582fe94a20e4ebb54f4",
+6995676
+],
+"sutraani/bhashya.txt": [
+"e1220bd6b793992747ee3c23cfb09f9fc15fdf81",
+6213939
+],
+"sutraani/data.txt": [
+"c847b9e41054ec7efb9e63c0fdc093faa0007980",
+3979366
+],
+"sutraani/kashika.txt": [
+"0e6fb0248354c816181214e2764290698c92739a",
+3804697
+],
+"sutraani/kaumudi.txt": [
+"336057b0e369fb6fda87c06fb2c63f5536c93e5e",
+2058330
+],
+"sutraani/laghukaumudi.txt": [
+"f1debb3f699b5201399ff968093b54b9804fb814",
+433216
+],
+"sutraani/laghushabdendushekhar.txt": [
+"c0e2d127d8d6d01c142bcd08fe41c1a777f329c1",
+316400
+],
+"sutraani/nyaas.txt": [
+"4b6d4c83de3f2bc776958c6798118f7fa102b894",
+9286920
+],
+"sutraani/padamanjari.txt": [
+"0d926503e6f22d6375c6f2fabb247d1606742258",
+7828904
+],
+"sutraani/prakriyasarvasvam.txt": [
+"87898d0b4c8659741a2b407f0a7246d82288c633",
+2237275
+],
+"sutraani/praudhamanorama.txt": [
+"00c4b9f496ee120f48298afb14eb1cc6d267f4e0",
+825568
+],
+"sutraani/sarala.txt": [
+"3db1f97c0fc2fd53d009a8cf44b81eb13ed70c8b",
+205473
+],
+"sutraani/sudha.txt": [
+"a5149af6f9741e083b7efbe3c053c72611818ea6",
+903225
+],
+"sutraani/sutra_prayogas.txt": [
+"00901a1f3e21853b2825f8ea0cb0b89dc5b44b39",
+2372939
+],
+"sutraani/sutrartha.txt": [
+"346ab67354268bd7f340206e6288df68ff306119",
+10863691
+],
+"sutraani/sutrartha_english.txt": [
+"df3a9286c6b991d894a6d496412a44687ac25dbc",
+220948
+],
+"sutraani/tattvabodhini.txt": [
+"278a54f50dd8e22a86d0eef88b88737b84474167",
+4769767
+],
+"sutraani/vartika.txt": [
+"05e349d70d57e73bbfb358c947f0fc23a8207c3f",
+136938
+],
+"sutraani/vasu_english.txt": [
+"511b258650a820515ff24bacb811b115bfdfe20b",
+4660926
+],
+"sutraani/vasu_english_summary.txt": [
+"be1abc6649cb9914a39a8c4ff00366df42396e0a",
+729779
+],
+"tarkasangraha/data.txt": [
+"4c571be5ca11dbb55a045b62168d42647b26e5de",
+170512
+],
+"unaadi/data.txt": [
+"6196e0e182a20734d1e4dc6601cb051f168b136a",
+208129
+],
+"vakyapadeeyam/ambakartri.txt": [
+"a6169e366d8ae5b0fe9b0f84b5ad0de6f2abf44c",
+154297
+],
+"vakyapadeeyam/data.txt": [
+"5959fd36157795918d4054c5212d434e236c4bde",
+760873
+],
+"vakyapadeeyam/swopajna.txt": [
+"e148e3e08137425cd9b44466394e6a1836eb4e37",
+2874006
+],
+"vakyapadeeyam/swopajna2.txt": [
+"69e5c6d65815c13ea779eb0a64de39e17085abfb",
+55789
+],
+"dhatu/data.txt": [
+"b5d0370790598ca969db659e7833ccf0df98a9a4",
+2505028
+],
+"dhatu/dhatuforms_krut.txt": [
+"93f67306086f3e5be89cc26ff9e778ccac3ea379",
+1717234
+],
+"dhatu/dhatuforms_vidyut_shuddha_kartari.txt": [
+"bf8aa01efabdef01018635147cd37a87c8987ad8",
+9652995
+],
+"dhatu/dhatuprayogas.txt": [
+"901cb84df6223c8d803652ff95c05e48fa8a9728",
+3222981
+],
+"kosha/abhyankar.json": [
+"f96c7e5b4782b65fa17079fd504249f34db81a25",
+2030146
+],
+"kosha/akhyata_chandrika.json": [
+"7d8c98f40b1183b4d153458268306c7e56a6bfc5",
+1564496
+],
+"kosha/amara.json": [
+"342dbe69e461b1acb6bf588d394037b67dc8b851",
+7331617
+],
+"kosha/mw-0.json": [
+"4a377efd861f5cbb2b9c0029a9d3c3c3f2c36e2e",
+10096492
+],
+"kosha/mw-1.json": [
+"5cbc777ddfe0156318db9c716646c48489e79ca4",
+10025243
+],
+"kosha/skk.json": [
+"a697018045963a48fee26c28185075d8703fe737",
+38894094
+],
+"kosha/upasargartha_chandrika.json": [
+"025434cfca8a59deca536d294161225145b7b040",
+7236488
+],
+"kosha/aptehindi-0.json": [
+"7ef04c7a389265dcffc7f7e2981b5d91da80bda4",
+4542307
+],
+"kosha/aptehindi-1.json": [
+"668d1bdcfa120cbef38448b1a82c02a013a05b77",
+5771179
+],
+"kosha/bharati.json": [
+"d81ba9a5450f2a4b06003f841649c6c60fca0ba4",
+11105517
+],
+"kosha/halayudha.json": [
+"fc4fcde34285c2f4322c443c10ac3fc3382cc0a3",
+3162443
+],
+"kosha/lan.json": [
+"cbfdb18956e92c6a0bd1815d3631bbe34c155512",
+1421064
+],
+"kosha/pd.json": [
+"086188467ab77806813096e8c2b9bad249df8479",
+194
+],
+"kosha/pgn.json": [
+"3684427990918919d257a80a3af99ec93065a21c",
+457019
+],
+"kosha/skd-0.json": [
+"f13081342c11e66d99c293b6b45349ffe5710053",
+2913803
+],
+"kosha/skd-1.json": [
+"0eca1b568bcc48280cda1c48ae89eef61f50340f",
+6068969
+],
+"kosha/snp.json": [
+"006b87f30d0dff61e4b190ad84fe43cbbfc8e31a",
+289789
+],
+"kosha/vei.json": [
+"2bce7cc180d3f564c82440d84001d3e1dea89d79",
+2899620
+]
+}
+}

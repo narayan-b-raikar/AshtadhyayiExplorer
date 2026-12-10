@@ -1,0 +1,75 @@
+# Ashtadhyayi Explorer, an accessible desktop explorer for the texts of ashtadhyayi.com.
+# License: GNU General Public License v3 (GPL-3.0)
+
+"""Language of menus and messages: English, or Sanskrit (संस्कृतम्) for the common words.
+
+_() gives the Sanskrit text when Sanskrit is chosen and a translation is known, else the English text.
+L(sanskrit, english) names a section: in English it is "सूत्रपाठः (Sutra text)", in Sanskrit only the
+Sanskrit name.
+"""
+
+import builtins
+
+LANGUAGES = (("en", "English"), ("sa", "संस्कृतम् (Sanskrit)"))
+_current = "en"
+
+SANSKRIT = {
+    # menus
+    "&File": "&सञ्चिका", "&Go": "&गमनम्", "F&ind": "&अन्वेषणम्", "&Bookmarks": "&स्मृतिचिह्नानि",
+    "&Notes": "&टिप्पण्यः", "&View": "&दर्शनम्", "&Tools": "&साधनानि", "&Help": "&सहायता",
+    "Check for &data updates...": "&दत्तांशनवीकरणम्...", "Open the &data folder": "दत्तांशकोशं &उद्घाटय",
+    "E&xit\tAlt+F4": "&निर्गमः\tAlt+F4",
+    "&Open\tEnter": "&उद्घाटय\tEnter", "&Up one level\tBackspace": "&उपरि गच्छ\tBackspace",
+    "&Back\tAlt+Left": "&पृष्ठतः\tAlt+Left", "&Forward\tAlt+Right": "&अग्रतः\tAlt+Right",
+    "&Home\tAlt+Home": "&मुखपृष्ठम्\tAlt+Home",
+    "&Next in the same place\tCtrl+PgDn": "&अग्रिमम्\tCtrl+PgDn",
+    "&Previous in the same place\tCtrl+PgUp": "&पूर्वतनम्\tCtrl+PgUp",
+    "Go to &sutra...\tCtrl+G": "&सूत्रं गच्छ...\tCtrl+G", "Go to &dhatu...\tCtrl+D": "&धातुं गच्छ...\tCtrl+D",
+    "&References in the text...\tCtrl+R": "&सन्दर्भाः...\tCtrl+R",
+    "&Search everywhere...\tCtrl+E": "&सर्वत्र अन्विष्य...\tCtrl+E",
+    "Search the &commentaries...\tCtrl+Shift+E": "&व्याख्यानान्वेषणम्...\tCtrl+Shift+E",
+    "Look up in the &dictionaries...\tCtrl+K": "&कोशान्वेषणम्...\tCtrl+K",
+    "&Filter this list...\tCtrl+F": "&सूचीं छिन्धि...\tCtrl+F", "&Clear the filter\tCtrl+Shift+F": "&छेदनं निवारय\tCtrl+Shift+F",
+    "&Add or remove bookmark\tCtrl+B": "&स्मृतिचिह्नं योजय/निष्कासय\tCtrl+B",
+    "&Show bookmarks\tCtrl+Shift+B": "स्मृतिचिह्नानि &दर्शय\tCtrl+Shift+B",
+    "&Write a note...\tCtrl+N": "&टिप्पणीं लिख...\tCtrl+N", "&Show notes\tCtrl+Shift+N": "टिप्पणीः &दर्शय\tCtrl+Shift+N",
+    "&Reading window\tF4": "&पठनपटलम्\tF4", "&Copy the text\tCtrl+Shift+C": "पाठं &प्रतिलिख\tCtrl+Shift+C",
+    "Copy the &name\tCtrl+C": "&नाम प्रतिलिख\tCtrl+C", "Open on the &website": "&जालपुटे उद्घाटय",
+    "&Script": "&लिपिः", "&Western digits (0-9)": "&पाश्चात्त्याङ्काः (0-9)",
+    "&Settings...\tCtrl+,": "&विन्यासाः...\tCtrl+,", "Open the &error log": "&दोषपत्रम् उद्घाटय",
+    "&Keys\tF1": "&कुञ्जिकाः\tF1", "&About": "&परिचयः",
+    # words
+    "Home": "मुखपृष्ठम्", "Details": "विवरणम्", "Items": "विषयाः", "Loading...": "आनीयते...",
+    "Empty": "रिक्तम्", "Settings": "विन्यासाः", "OK": "अस्तु", "Cancel": "निरस्य", "Close": "पिधेहि",
+    "Bookmark added.": "स्मृतिचिह्नं योजितम्।", "Bookmark removed.": "स्मृतिचिह्नं निष्कासितम्।",
+    "Copied.": "प्रतिलिखितम्।", "Saved.": "रक्षितम्।", "Search": "अन्वेषणम्",
+    "{n} items": "{n} विषयाः", "1 item": "१ विषयः", "Not found.": "न लब्धम्।",
+    "Top level.": "अग्रस्तरः।", "No more history.": "इतिहासः नास्ति।",
+    "Sutra number (for example 1.1.1)": "सूत्रसङ्ख्या (यथा 1.1.1)",
+    "Language of menus": "मेनूभाषा", "Script of the texts": "पाठलिपिः",
+}
+
+
+def install(language="en"):
+    """Install _() for the language (en or sa)."""
+    global _current
+    _current = language if language in dict(LANGUAGES) else "en"
+    if _current == "sa":
+        builtins.__dict__["_"] = lambda text: SANSKRIT.get(text, text)
+    else:
+        builtins.__dict__["_"] = lambda text: text
+    return _current
+
+
+def language():
+    return _current
+
+
+def L(sanskrit, english):
+    """The name of a section in the chosen language."""
+    if _current == "sa" or not english:
+        return sanskrit
+    return f"{sanskrit} ({english})"
+
+
+builtins.__dict__.setdefault("_", lambda text: text)
