@@ -276,6 +276,262 @@
 "kosha/vei.json": [
 "2bce7cc180d3f564c82440d84001d3e1dea89d79",
 2899620
+],
+"dhatu/dhatuforms_vidyut_nich_karmani.txt": [
+"f5152aa3af1f0385213357dda6e56f00ed80a5a6",
+12890926
+],
+"dhatu/dhatuforms_vidyut_nich_kartari.txt": [
+"b107f232ae9969620f425a4b9977cdc2f532ba43",
+17600064
+],
+"dhatu/dhatuforms_vidyut_nich_krut.txt": [
+"eb15b7567e152110eeca96f66a60ed9aa8ac647e",
+7930771
+],
+"dhatu/dhatuforms_vidyut_san_karmani.txt": [
+"ceb1afabfccde8d73bab73fa4f3e103032456c1a",
+14183036
+],
+"dhatu/dhatuforms_vidyut_san_kartari.txt": [
+"1667b40a14d8ec1b115f1926bb01f276dd37a292",
+17095472
+],
+"dhatu/dhatuforms_vidyut_san_krut.txt": [
+"06704b767c61116761c2a263d100c776661ba409",
+11383543
+],
+"dhatu/dhatuforms_vidyut_shuddha_karmani.txt": [
+"baf645719e621cc3df1e3f66aff94e3a22269635",
+8814257
+],
+"dhatu/dhatuforms_vidyut_shuddha_krut.txt": [
+"345485fa6d453ccc4acf01bdcfd42631df738d42",
+6422556
+],
+"dhatu/dhatuforms_vidyut_yang_karmani.txt": [
+"fba852a8fa0557f26dd7c73a252b78add103fcb9",
+8294816
+],
+"dhatu/dhatuforms_vidyut_yang_kartari.txt": [
+"c93b709c60edf9da33f44d2a16703dbd270224f0",
+8108844
+],
+"dhatu/dhatuforms_vidyut_yang_krut.txt": [
+"d97fa9ca7a9a4ffb8f16cfc20752e953d470d21a",
+6381544
+],
+"dhatu/dhatuforms_vidyut_yangluk_karmani.txt": [
+"37666f5cf65a9bd9bf352d7d24210499bbd9d1dd",
+10848310
+],
+"dhatu/dhatuforms_vidyut_yangluk_kartari.txt": [
+"85115aaa4ea4c0f515243a07df9f6e65cbcdae9b",
+9771465
+],
+"dhatu/dhatuforms_vidyut_yangluk_krut.txt": [
+"98d907d7a761452619174df452f516a14e7aa77f",
+7201379
+],
+"kosha/acc.json": [
+"8d4bb3db4dd8a052ae0c4a90e1ad9a98ba2d9fa1",
+13319081
+],
+"kosha/ae.json": [
+"c67b644631963d5ed10e585cf1b61b3f235a9806",
+8373470
+],
+"kosha/ap90.json": [
+"3bcf3810bda9da615c69a51e63028153dc37741c",
+14922830
+],
+"kosha/aptehindi-2.json": [
+"2375fe1880f5c3e834799887b9fe36b870e65364",
+5878536
+],
+"kosha/aptehindi-3.json": [
+"4678d3b3d6f6af7c897aadb1362c09a35ff8c582",
+5307534
+],
+"kosha/armh.json": [
+"414ce820175b9441138d5426a0fa96e9a7201455",
+3405225
+],
+"kosha/ben.json": [
+"3b80165869c348c39e18271c87155ecb2692ea1c",
+6879968
+],
+"kosha/bhs.json": [
+"fa8adf5dd0c4b9fe89c528812d0788f98fbfa63b",
+7599904
+],
+"kosha/bop.json": [
+"f3d117239cc07bb54027fee51772dc7313bdd679",
+3326888
+],
+"kosha/bor.json": [
+"a3fd051fb568d2cbc72f265ad12d0f79d3dfc5df",
+7490862
+],
+"kosha/bur.json": [
+"36132c4b52336353ca49825c06df26261e50bcbf",
+6615222
+],
+"kosha/cae.json": [
+"6de987359222c2a8e231356129fa1d0114aec8c6",
+9286235
+],
+"kosha/ccs.json": [
+"1a5cc4255a861a1b4cfd0aca46dc4ef793d4ef72",
+6878871
+],
+"kosha/gra.json": [
+"83c85792e1731ecfe8a9bfd79a5ec976f02a4422",
+5880539
+],
+"kosha/gst.json": [
+"d4d6290bbfe93aff5f3e1c4e88fd182452151710",
+3994295
+],
+"kosha/ieg.json": [
+"1ef34a0a3d23c77addcc886df651673574c4ff0b",
+2119760
+],
+"kosha/inm.json": [
+"3deeb551b828f4ee9937531e3cd637aa9eedc757",
+7550167
+],
+"kosha/krm.json": [
+"daba4ad6446c880c9f7a5cf5f516e3b57a700a65",
+6038917
+],
+"kosha/mci.json": [
+"eff30e5808aebea2de474a90230f947952c2efd3",
+4237175
+],
+"kosha/md.json": [
+"66674263f332f09458effb408c95502b6c7a31ff",
+6949568
+],
+"kosha/mw-2.json": [
+"f99e8af6904b2fc9d6b69f01e31170728a228ddf",
+10109149
+],
+"kosha/mw-3.json": [
+"70c318f0651190e43dba9e56fb275c5861a9a82c",
+10331920
+],
+"kosha/mw-4.json": [
+"29f11084d2efb477d4d948ccc576f8183676d240",
+10417455
+],
+"kosha/mw-5.json": [
+"3310a005437aa119440ec2d23853d7336a676ec8",
+8327559
+],
+"kosha/mw72.json": [
+"8120a159b1d2a8ef9145ade18a8d8928ed391b94",
+25463379
+],
+"kosha/mwe.json": [
+"1ac89d697df21869ec6ac0e9024d47578da2a2ff",
+15958615
+],
+"kosha/pe.json": [
+"d66b554f5035559cd7d17bbd4c1010d53a1d380e",
+7104011
+],
+"kosha/pui.json": [
+"07789d4d0b7f5e666d2753a9d428309302ea0a3b",
+5047564
+],
+"kosha/pw.json": [
+"b39dc22e3912a921923b0540e2453d3f23889225",
+37654297
+],
+"kosha/pwg.json": [
+"274811402d7fc0d55ad238cbac7aec62fedf6572",
+63105843
+],
+"kosha/sch.json": [
+"5afb59ce218f60d2e593a367e7a86ba22f8a31c9",
+7180900
+],
+"kosha/shs.json": [
+"4d07b636ec4fc4a9f1a4fb4e94dafe7bbb520943",
+15865584
+],
+"kosha/skd-2.json": [
+"6ce16282acd754d9b03579e68845c4d6a3db0824",
+7471454
+],
+"kosha/skd-3.json": [
+"dd0987500cc57286fdd8435aa2ef3756d3f185f3",
+6785040
+],
+"kosha/skd-4.json": [
+"77e9011244ac926067701360f8a06de4f2959e0c",
+9143359
+],
+"kosha/skd-5.json": [
+"c49f74d7edb9c79897f3488dea249a0f34549162",
+9998962
+],
+"kosha/skd-6.json": [
+"e0e78a3196d6ee96abbbd2501d36417c7cea6b12",
+8639486
+],
+"kosha/skd-7.json": [
+"492db4447adb644078cced51112a1acd83e6454d",
+6826627
+],
+"kosha/stc.json": [
+"33e84c1a4b7535f4cac06b6c1d563cf6348a76ae",
+7769913
+],
+"kosha/vcp-0.json": [
+"8dd0e24a2cda5f4cf78c68fc4ad95fc905d8a9ed",
+2200834
+],
+"kosha/vcp-1.json": [
+"ab8cd2d39d878d4b08f4ea18e140d26f1511d083",
+8187203
+],
+"kosha/vcp-2.json": [
+"b500e8ae0d8ee0f3ecee7691645e185f833a3ff2",
+15410290
+],
+"kosha/vcp-3.json": [
+"9cc60c576b47651c82623cf9557080b8797cf791",
+10863988
+],
+"kosha/vcp-4.json": [
+"df15eb154edb508312bb938ade27561533dd9175",
+9902315
+],
+"kosha/vcp-5.json": [
+"8aa7aa30c8c84a71ce63af21c38764b5139829fb",
+6701402
+],
+"kosha/vcp-6.json": [
+"514701902f04d362ef4b108b1324e3849d35a0e6",
+4651432
+],
+"kosha/vcp-7.json": [
+"913ba9877b2b6ad4c2df524407959cb05ad5de14",
+5859586
+],
+"kosha/wil.json": [
+"77f449831d6f901ebf279b16b7a270df80945049",
+14433315
+],
+"kosha/yaadavakosha.json": [
+"8a6cac26bf39052527db2b9a1fc5594eff00ab02",
+9034039
+],
+"kosha/yat.json": [
+"90996364de5e5d8f78442661c0e9c5cf106942e5",
+10572220
 ]
 }
 }
