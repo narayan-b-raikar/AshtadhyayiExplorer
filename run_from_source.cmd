@@ -1,7 +1,7 @@
 @echo off
 rem Run Ashtadhyayi Explorer from the source, with no building.
 rem Double-click this file, or run it from any folder. It finds Python, installs wxPython and
-rem accessible_output2 the first time (or when they are missing), then opens the program.
+rem accessible_output2 (and vidyut, the grammar engine for the prakriya) the first time (or when they are missing), then opens the program.
 setlocal
 cd /d "%~dp0"
 title Ashtadhyayi Explorer
@@ -19,9 +19,9 @@ if not defined PY (
 )
 
 rem Install what the program needs, only when something is missing.
-%PY% -c "import wx, accessible_output2" >nul 2>&1
+%PY% -c "import wx, accessible_output2, vidyut.prakriya" >nul 2>&1
 if errorlevel 1 (
-    echo Installing wxPython and accessible_output2. This happens once and can take a few minutes.
+    echo Installing wxPython, accessible_output2 and vidyut. This happens once and can take a few minutes.
     %PY% -m pip install --disable-pip-version-check -q -r requirements.txt
     if errorlevel 1 (
         echo Could not install what the program needs. The messages above say why.

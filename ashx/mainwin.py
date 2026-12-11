@@ -14,9 +14,9 @@ import sys
 import ui
 import wx
 
-from . import NAME, VERSION, appstate, getdata, i18n, lookup, search, sections, verbforms
+from . import NAME, VERSION, appstate, getdata, i18n, lookup, prakriya, search, sections, verbforms
 from .common import copyAndSay, logError, openInBrowser, runAsync
-from .forms import FormDialog, askText, pickOne, showError, showInfo
+from .forms import FormDialog, StepsDialog, askText, pickOne, showError, showInfo
 from .nodes import resolve
 from .textwin import TextFrame, wordOf
 from .translit import SCRIPTS, toDevanagari
@@ -30,7 +30,7 @@ Alt+Left, Alt+Right: back and forward
 Alt+Home: the Home folder
 Ctrl+PageDown, Ctrl+PageUp: the next or previous item in the same place. On a commentary such as
 Kashika this goes to the same commentary on the next sutra; on a sutra, to the next sutra, also
-across padas.
+across padas; on a table of verb forms or a krdanta, to the same one of the next dhatu.
 Tab: between the list and the details box
 Letters: jump to the items that start with the letter
 Ctrl+I: where am I: the place, and the number of the item in the list
@@ -39,8 +39,14 @@ Ctrl+1 to Ctrl+6: the sutras, the dhatus, the noun forms, the krit suffixes, the
 Going places
 Ctrl+G: go to a sutra by number (1.1.1) or by its first words
 Ctrl+D: go to a dhatu (भू, or 01.0001, or a meaning such as "to go"), or find the dhatu of a verb form:
-पठति gives पठ्, लट्, परस्मैपदम्, प्रथमपुरुषः, एकवचनम् and opens its table of forms. A form that can come
-from more than one dhatu, or be more than one form, gives a list to choose from.
+पठति gives पठ्, कर्तरि, लट्, परस्मैपदम्, प्रथमपुरुषः, एकवचनम् and opens its table of forms. Passive,
+causative, desiderative and intensive forms (पठ्यते, पाठयति, पिपठिषति, पापठ्यते) and krdantas are found too.
+A form that can come from more than one dhatu, or be more than one form, gives a list to choose from.
+Ctrl+P: the prakriya of a form, step by step. Select a table of verb forms or a krdanta (or find it
+with Ctrl+D), press Ctrl+P and choose the form. Each line of the list is one step: the form as it stands,
+then the number and the words of the sutra that made the change. Enter goes to that sutra (Alt+Left comes
+back), Alt+C copies the whole prakriya, Escape closes. The prakriya is made on this computer by Vidyut,
+the grammar engine of ashtadhyayi.com.
 Ctrl+R: the sutras that the selected text refers to
 
 Finding
@@ -127,6 +133,8 @@ class MainFrame(wx.Frame):
         self.list.SetFocus()
         if getdata.missing():
             wx.CallAfter(lambda: getdata.check(self, self._dataDownloaded, firstRun=True))
+        else:
+            verbforms.prepare()         # the index of verb forms, in the background
 
     # ----- menus -----
 
@@ -144,6 +152,7 @@ class MainFrame(wx.Frame):
             (_("&Next in the same place\tCtrl+PgDn"), lambda: self.step(1)),
             (_("&Previous in the same place\tCtrl+PgUp"), lambda: self.step(-1)), None,
             (_("Go to &sutra...\tCtrl+G"), self.goToSutra), (_("Go to &dhatu...\tCtrl+D"), self.goToDhatu),
+            (_("Pra&kriya of a form...\tCtrl+P"), self.showPrakriya),
             (_("&References in the text...\tCtrl+R"), self.showReferences), None,
             (_("&Where am I\tCtrl+I"), self.whereAmI)])
         sectionsMenu = self._add(bar, _("&Sections"), [])
@@ -317,10 +326,12 @@ class MainFrame(wx.Frame):
     def fullTitle(self, node):
         """The title with the item it belongs to, for a place such as a commentary: '1.1.1 ... — Kashika'."""
         if node.key in sections.PLACES and node.parent is not None:
+            names = [node.title]
             parent = node.parent
-            if parent.key == "tin" and parent.parent is not None:
+            while parent.key in sections.PLACES and parent.parent is not None:
+                names.insert(0, parent.title)       # dhatu — णिजन्तम् — कर्तरि प्रयोगः — लट् परस्मैपदम्
                 parent = parent.parent
-            return f"{parent.title} — {node.title}"
+            return " — ".join([parent.title] + names)
         return node.title
 
     # ----- moving -----
@@ -412,7 +423,8 @@ class MainFrame(wx.Frame):
         if not text or not text.strip():
             return
         text = text.strip()
-        ui.message(_("Searching..."))
+        ui.message(_("Searching...") if verbforms.ready() else
+                   _("Reading the verb forms. The first time this takes about half a minute."))
         runAsync(self, lambda: (verbforms.analyse(text), search.findDhatus(text)),
                  lambda result, error: self._dhatuFound(text, result, error))
 
@@ -421,28 +433,95 @@ class MainFrame(wx.Frame):
             showError(self, error)
             return
         forms, roots = result
-        choices = [(verbforms.label(a), verbforms.path(a)) for a in forms]
+        choices = [(verbforms.label(a), verbforms.path(a), a) for a in forms]
         index = sections.dhatuIndex()
         for base in roots:
             item = index.get(base, {})
             choices.append((f"{sections.dhatuLabel(item)} ({sections.GANA.get(str(item.get('gana', '')), '')}, {base})",
-                            sections.dhatuPath(base)))
+                            sections.dhatuPath(base), None))
         if not choices:
             ui.message(_("Not found."))
-            showInfo(self, _("{text} is not a dhatu, nor one of the verb forms listed here. Passive, causative and "
-                             "desiderative forms are not in the data, and some forms with an upasarga are not found.")
+            showInfo(self, _("{text} is not a dhatu, nor one of the verb forms in the data. A form with an upasarga is "
+                             "found only with the common sandhi, and the words of a compound or a sentence are not "
+                             "split.")
                      .format(text=text))
             return
         if len(choices) > 1:
             prompt = (_("{text}: {n} answers. Choose one:") if forms else _("{n} dhatus match. Choose one:")).format(
                 text=text, n=len(choices))
-            choice = pickOne(self, prompt, [label for label, _path in choices], title=_("Go to dhatu"))
+            choice = pickOne(self, prompt, [label for label, _path, _a in choices], title=_("Go to dhatu"))
             if choice is None:
                 return
             choices = [choices[choice]]
-        label, path = choices[0]
+        label, path, analysis = choices[0]
+        if analysis:
+            self.lastForm = (path, analysis["cell"], text)       # Ctrl+P then starts with this form
         self.goTo(path, speak=False)
         ui.message(label)
+
+    def showPrakriya(self):
+        """The prakriya of one form of the selected table or krdanta, step by step with the sutras."""
+        node = self.selected()
+        path = (node.target or node.path) if node is not None else ""
+        if prakriya.placeOf(path) is None:
+            ui.message(_("No form selected."))
+            showInfo(self, _("Select a table of verb forms (such as लट् परस्मैपदम्) or a krdanta (such as क्त) of a "
+                             "dhatu, then press Ctrl+P. Ctrl+D finds the place of a form such as पठति."))
+            return
+        reason = prakriya.available()
+        if reason:
+            showError(self, reason)
+            return
+        forms = prakriya.formsOf(path)
+        if not forms:
+            ui.message(_("No forms here."))
+            return
+        # a krdanta starts at its first word (भूतः), not at the stem
+        selection = next((i for i, (_label, _form, cell) in enumerate(forms) if cell in (1, 4)), 0)
+        last = getattr(self, "lastForm", None)
+        if last and last[0] == path:
+            wanted = verbforms.normal(last[2])
+            cells = [i for i, (_label, form, cell) in enumerate(forms) if cell == last[1] or last[1] == 15]
+            selection = next((i for i in cells if verbforms.normal(forms[i][1]) == wanted), cells[0] if cells else 0)
+        if len(forms) > 1:
+            choice = pickOne(self, _("Prakriya of which form?"), [appstate.show(label) for label, _f, _c in forms],
+                             selection=selection, title=_("Prakriya"))
+            if choice is None:
+                return
+            selection = choice
+        label, form, cell = forms[selection]
+        def work():
+            try:
+                return prakriya.derive(path, form, cell)
+            except prakriya.PrakriyaError as problem:      # a reason for the user, not a fault
+                return problem
+
+        runAsync(self, work,
+                 lambda result, error: self._prakriyaMade(label, form, result, error))
+
+    def _prakriyaMade(self, label, form, result, error):
+        if error:
+            showError(self, error)
+            return
+        if isinstance(result, prakriya.PrakriyaError):
+            showError(self, str(result))
+            return
+        lines = prakriya.lines(result)
+        steps = sum(len(item[1]) for item in result)
+        found = any(prakriya.clean(text) == prakriya.clean(form) for text, _steps in result)
+        intro = _("{label}: {n} steps. Enter goes to the sutra of the step, Escape closes.").format(
+            label=appstate.show(label), n=appstate.num(steps))
+        if not found:
+            intro = _("The grammar engine gives {forms}, not {form}.").format(
+                forms=", ".join(appstate.show(text) for text, _s in result), form=appstate.show(form)) + " " + intro
+        dlg = StepsDialog(self, f"{_('Prakriya')}: {appstate.show(form)}", intro, lines)
+        try:
+            dlg.ShowModal()
+            target = dlg.target
+        finally:
+            dlg.Destroy()
+        if target:
+            self.goTo(target)
 
     def showReferences(self):
         node = self.selected()
@@ -763,6 +842,7 @@ class MainFrame(wx.Frame):
 
     def _dataDownloaded(self, changed):
         if changed:
+            verbforms.prepare()
             self.rebuild()
             ui.message(self.current.title or _("Home"))
 

@@ -27,7 +27,7 @@ KARMA = {"S": "सकर्मकः", "A": "अकर्मकः", "D": "द�
 SUTRA_TYPE = {"S": "संज्ञासूत्रम्", "P": "परिभाषासूत्रम्", "V": "विधिसूत्रम्", "AT": "अतिदेशसूत्रम्",
               "AD": "अधिकारसूत्रम्", "N": "निषेधसूत्रम्", "NY": "नियमसूत्रम्"}
 LAKARA = (("lat", "लट्"), ("lit", "लिट्"), ("lut", "लुट्"), ("lrut", "लृट्"), ("lot", "लोट्"), ("lang", "लङ्"),
-          ("vidhiling", "विधिलिङ्"), ("aashirling", "आशीर्लिङ्"), ("lung", "लुङ्"), ("lrung", "लृङ्"))
+          ("vidhiling", "विधिलिङ्"), ("ashirling", "आशीर्लिङ्"), ("lung", "लुङ्"), ("lrung", "लृङ्"))
 PADA_OF_FORMS = (("p", "परस्मैपदम्"), ("a", "आत्मनेपदम्"))
 
 # commentaries on the sutras: (key, file, Sanskrit name, English name)
@@ -390,21 +390,205 @@ def _formsTable(forms, rows, columns=VACHANA):
     return "\n".join(lines)
 
 
-def _tinForms(baseindex, item, base):
-    forms = mapping("dhatu/dhatuforms_vidyut_shuddha_kartari.txt").get(baseindex) or {}
+# The forms of a dhatu, in the files of ashtadhyayi.com (made with Vidyut): for the dhatu itself (शुद्ध)
+# and for its causative (णिजन्त), desiderative (सन्नन्त) and intensive (यङन्त, यङ्लुगन्त) stems, each in
+# the active voice (कर्तरि), the passive and impersonal voice (कर्मणि / भावे) and as krdantas.
+# (key, file part, Sanskrit name, English name); the dhatu itself has no folder of its own, so the
+# places of the forms stay what they were (dhatu/1/01.0001/tin/plat).
+PRAKRIYAS = (("", "shuddha", "शुद्धधातुः", "The dhatu itself"),
+             ("nich", "nich", "णिजन्तम्", "Causative (nich)"),
+             ("san", "san", "सन्नन्तम्", "Desiderative (san)"),
+             ("yang", "yang", "यङन्तम्", "Intensive (yang)"),
+             ("yangluk", "yangluk", "यङ्लुगन्तम्", "Intensive without yang (yangluk)"))
+# (key, file part, Sanskrit name, English name)
+VOICES = (("tin", "kartari", "कर्तरि प्रयोगः", "Active voice"),
+          ("karmani", "karmani", "कर्मणि / भावे प्रयोगः", "Passive and impersonal voice"),
+          ("krut", "krut", "कृदन्तरूपाणि", "Participles and nouns"))
+OLD_KRUT_FILE = "dhatu/dhatuforms_krut.txt"     # the older list of krdantas (some forms differ from Vidyut's)
+KRUT_CELLS = ("प्रातिपदिकम्", "पुंलिङ्गम्", "स्त्रीलिङ्गम्", "नपुंसकलिङ्गम्", "अव्ययम्")
+
+
+def prakriyaHint():
+    """The last line of a table of forms or a krdanta: how to see its prakriya."""
+    return "\n\n" + _("Ctrl+P: the prakriya of a form, step by step with the sutras.")
+
+
+def formsFile(prakriya, voice):
+    """dhatu/dhatuforms_vidyut_nich_kartari.txt for ("nich", "tin")."""
+    part = next(p for key, p, *_ in PRAKRIYAS if key == prakriya)
+    kind = next(p for key, p, *_ in VOICES if key == voice)
+    return f"dhatu/dhatuforms_vidyut_{part}_{kind}.txt"
+
+
+def formKey(pada, lakara):
+    """The key of a table in the data: plat, aashirling."""
+    return pada + lakara
+
+
+def splitFormKey(key):
+    """plat -> (परस्मैपदम्, लट्); None for a key that is not one."""
+    for code, padaName in PADA_OF_FORMS:
+        if key.startswith(code):
+            lakara = next((name for lcode, name in LAKARA if key[len(code):] == lcode), None)
+            if lakara:
+                return padaName, lakara
+    return None
+
+
+def alternatives(cell):
+    """The forms of one cell: 'भवति' or 'बभूव,बभूविथ' or 'भूतवत्/भूतवद्'."""
+    return [f.strip() for f in str(cell or "").replace("/", ",").split(",") if f.strip()]
+
+
+def prakriyaName(prakriya):
+    return next((section(sa, en) for key, _p, sa, en in PRAKRIYAS if key == prakriya), "")
+
+
+def voiceName(voice):
+    return next((section(sa, en) for key, _p, sa, en in VOICES if key == voice), "")
+
+
+def _tinForms(item, forms, heading):
+    """A leaf for each table: 'लट् परस्मैपदम्: भवति'. The first form is in the title, so the list can be
+    read through like a summary."""
     result = []
     for prefix, padaName in PADA_OF_FORMS:
         for key, name in LAKARA:
-            value = forms.get(prefix + key)
+            value = forms.get(formKey(prefix, key))
             if value:
                 title = f"{name} {padaName}"
-                result.append(leaf(prefix + key, show(title), detail=lambda v=value, t=title:
-                                   (show(f"{dhatuLabel(item)}\n{t}\n\n" + _formsTable(v, PURUSHA)))))
+                first = ", ".join(alternatives(str(value).split(";")[0]))
+                result.append(leaf(formKey(prefix, key), show(f"{title}: {first}" if first else title),
+                                   detail=lambda v=value, t=title:
+                                   (show(f"{dhatuLabel(item)}\n{heading}{t}\n\n" + _formsTable(v, PURUSHA))
+                                    + prakriyaHint())))
     return result
 
 
+def _krutLine(name, value):
+    """'क्त: भूतः, भूता, भूतम्' (the words; the stem alone when there are none, as for क्त्वा)."""
+    groups = []
+    for group in str(value or "").split(";"):
+        cells = group.split(",")
+        words = [", ".join(alternatives(c)) for c in cells[1:] if alternatives(c)]
+        if not words and cells and alternatives(cells[0]):
+            words = [", ".join(alternatives(cells[0]))]
+        if words:
+            groups.append(", ".join(words))
+    return f"{name}: {' / '.join(groups)}" if groups else ""
+
+
+def _krutDetail(name, value):
+    """The krdanta of one suffix, a line for each gender."""
+    lines = [name]
+    for group in str(value or "").split(";"):
+        cells = group.split(",")
+        if len(cells) == 1 or not any(alternatives(c) for c in cells[1:]):
+            lines.append(f"अव्ययम्: {', '.join(alternatives(cells[0]))}")
+            continue
+        for cellName, cell in zip(KRUT_CELLS, cells):
+            if alternatives(cell):
+                lines.append(f"{cellName}: {', '.join(alternatives(cell))}")
+    return "\n".join(lines)
+
+
 def _krutForms(forms):
-    return "\n".join(f"{name}: {value.replace(',', ', ')}" for name, value in forms.items() if value)
+    return "\n".join(line for line in (_krutLine(name, value) for name, value in forms.items()) if line)
+
+
+def _krutItems(item, forms, heading):
+    """A leaf for each suffix, its forms in the title: 'क्त: भूतः, भूता, भूतम्'."""
+    return [leaf(name, show(_krutLine(name, value)), kind="krutform",
+                 detail=lambda n=name, v=value: show(f"{dhatuLabel(item)}\n{heading}\n\n" + _krutDetail(n, v))
+                 + prakriyaHint())
+            for name, value in forms.items() if _krutLine(name, value)]
+
+
+def _formsOf(prakriya, voice, baseindex):
+    """The forms of a dhatu in one file: {key: forms}."""
+    path = formsFile(prakriya, voice)
+    forms = mapping(path).get(baseindex) if store().has(path) else None
+    return forms if isinstance(forms, dict) else {}
+
+
+def _mayHave(prakriya, voice, baseindex):
+    """Whether the dhatu has forms in that file, without reading the file when the verb-form index knows."""
+    from . import verbforms         # here, not at the top: verbforms reads this module
+    path = formsFile(prakriya, voice)
+    known = verbforms.hasForms(path, baseindex)
+    if known is not None:
+        return known
+    return store().has(path)
+
+
+def _oldKrut(baseindex, item):
+    """The older list of krdantas: some words differ from Vidyut's (मोदितः beside मुदितः)."""
+    from . import verbforms
+    known = verbforms.hasForms(OLD_KRUT_FILE, baseindex)
+    if known is False or (known is None and not store().has(OLD_KRUT_FILE)):
+        return None
+    heading = section("कृदन्तरूपाणि, पूर्वसङ्ग्रहः", "Participles and nouns, the older list")
+
+    def forms():
+        value = mapping(OLD_KRUT_FILE).get(baseindex)
+        return value if isinstance(value, dict) else {}
+
+    def line(name, value):
+        return f"{name}: {', '.join(alternatives(value))}"
+
+    def children():
+        items = [leaf(name, show(line(name, value)), kind="krutform",
+                      detail=lambda n=name, v=value: show(f"{dhatuLabel(item)}\n{heading}\n\n{line(n, v)}")
+                      + prakriyaHint())
+                 for name, value in forms().items() if alternatives(value)]
+        return items or [leaf("none", _("No forms of this kind in the data."))]
+
+    return folder("oldkrut", heading, children, detail=lambda: show(
+        f"{dhatuLabel(item)}\n{heading}\n\n" + "\n".join(line(n, v) for n, v in forms().items() if alternatives(v))))
+
+
+def _summary(baseindex, item):
+    """The main forms of every kind in one text: the first thing to read about a dhatu."""
+    from . import verbforms
+
+    def detail():
+        text = verbforms.summary(baseindex)
+        if text is None:
+            verbforms.prepare()
+            return show(f"{dhatuLabel(item)}\n\n") + _("The verb forms are being read (about half a minute the "
+                                                          "first time). Select this item again in a moment.")
+        return show(f"{dhatuLabel(item)}\n\n{text}")
+
+    return leaf("summary", section("मुख्यरूपाणि", "Main forms"), detail=detail)
+
+
+def _voiceNodes(baseindex, item, prakriya):
+    nodes = []
+    for voice, _part, sanskrit, english in VOICES:
+        if not _mayHave(prakriya, voice, baseindex):
+            continue
+        heading = ", ".join(n for n in (prakriyaName(prakriya) if prakriya else "", section(sanskrit, english)) if n)
+
+        def children(voice=voice, heading=heading):
+            forms = _formsOf(prakriya, voice, baseindex)
+            if not forms:
+                return [leaf("none", _("No forms of this kind in the data."))]
+            if voice == "krut":
+                return _krutItems(item, forms, heading)
+            return _tinForms(item, forms, heading + ", ")
+
+        def detail(voice=voice, heading=heading):
+            forms = _formsOf(prakriya, voice, baseindex)
+            if voice == "krut":
+                body = _krutForms(forms)
+            else:
+                body = "\n\n".join(f"{lakara} {pada}\n" + _formsTable(value, PURUSHA)
+                                     for key, value in forms.items()
+                                     for pada, lakara in [splitFormKey(key) or ("", key)])
+            return show(f"{dhatuLabel(item)}\n{heading}\n\n{body}")
+
+        nodes.append(folder(voice, section(sanskrit, english), children, detail=detail))
+    return nodes
 
 
 def _dhatuPrayogas(entries):
@@ -422,15 +606,12 @@ def _dhatuPrayogas(entries):
 
 
 def _dhatuChildren(baseindex, item):
-    base = dhatuPath(baseindex)
-    children = []
-    if mapping("dhatu/dhatuforms_vidyut_shuddha_kartari.txt").get(baseindex):
-        children.append(folder("tin", section("तिङन्तरूपाणि", "Verb forms"),
-                               lambda: _tinForms(baseindex, item, base)))
-    krut = mapping("dhatu/dhatuforms_krut.txt").get(baseindex)
-    if krut:
-        children.append(leaf("krut", section("कृदन्तरूपाणि", "Participles and nouns"),
-                             detail=lambda: (show(f"{dhatuLabel(item)}\n\n" + _krutForms(krut)))))
+    children = [_summary(baseindex, item)] + _voiceNodes(baseindex, item, "")
+    children.append(_oldKrut(baseindex, item))
+    for prakriya, _part, sanskrit, english in PRAKRIYAS[1:]:
+        if any(_mayHave(prakriya, voice, baseindex) for voice, *_rest in VOICES):
+            children.append(folder(prakriya, section(sanskrit, english),
+                                   lambda p=prakriya: _voiceNodes(baseindex, item, p)))
     uses = mapping("dhatu/dhatuprayogas.txt").get(baseindex)
     if uses:
         children.append(leaf("prayoga", section("प्रयोगाः", "Uses in literature"),
@@ -841,8 +1022,9 @@ def build():
 
 # ----- moving among the nodes -----
 
-PLACES = ({key for key, *_rest in COMMENTARIES} | {"vartika", "prayoga", "tin", "krut"}
-          | {prefix + key for prefix, _name in PADA_OF_FORMS for key, _lakara in LAKARA})
+PLACES = ({key for key, *_rest in COMMENTARIES} | {"vartika", "prayoga"}
+          | {key for key, *_rest in VOICES} | {key for key, *_rest in PRAKRIYAS if key} | {"summary", "oldkrut"}
+          | {formKey(prefix, key) for prefix, _name in PADA_OF_FORMS for key, _lakara in LAKARA})
 
 
 def neighbour(node, direction):
@@ -858,7 +1040,7 @@ def neighbour(node, direction):
         siblings = node.parent.children()
         index = siblings.index(node) + direction if node in siblings else -1
         return siblings[index] if 0 <= index < len(siblings) else None
-    if node.key in PLACES:
+    if node.key in PLACES or node.kind == "krutform":     # a krdanta goes to the same suffix of the next dhatu
         holder = node.parent
         for _step in range(5000):
             holder = neighbour(holder, direction)

@@ -1,2 +1,3 @@
 wxPython>=4.2
 accessible_output2
+vidyut>=0.4,<0.5
