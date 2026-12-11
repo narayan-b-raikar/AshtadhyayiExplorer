@@ -30,17 +30,24 @@ downloads only the files that changed on ashtadhyayi.com.
   package), the engine ashtadhyayi.com runs in the browser, with the website's list of dhatus with
   accents (dhatu/vidyut/vidyut_dhatupatha_5.tsv). Krdantas with स्य or in the passive (स्य-शतृ,
   भावकर्म-शानच् and the like) have no prakriya yet: this version of the package cannot make them.
-- The dhatu of a verb form (Ctrl+D, and Search everywhere): type पठति, पठ्यते, पाठयति, पिपठिषति, पठितः or
-  आगच्छति and get the dhatu, the kind (णिजन्तम्, कर्मणि), lakara, pada, purusha and vachana (or the krt
-  suffix and gender), with a list to choose from when there is more than one answer. It knows all
+- The Dhatu search window (Ctrl+D, and Search everywhere): type a dhatu (भू, 01.0001, a meaning) or a
+  form such as पठति, पठ्यते, पाठयति, पिपठिषति, पठितः or आगच्छति and get the dhatu, the kind (णिजन्तम्,
+  कर्मणि), lakara, pada, purusha and vachana (or the krt suffix and gender). The window has, in Tab order,
+  the search box, the results (one per line) and the details of the selected result: its मुख्यरूपाणि
+  (main forms) first, then the table the form is in. Enter opens the main forms of the dhatu in the
+  Explorer; Alt+T opens the table of the form, Ctrl+P its prakriya. It knows all
   the forms above, about four million, and takes off an upasarga, also with the common vowel sandhi
   (उपागच्छत्, अभ्यगच्छत्). The first time it reads the forms for about half a minute (in the background
-  when the program starts) and keeps an index of 30 MB in the data folder.
+  when the program starts, or while the installer gets the data) and keeps an index of 30 MB in the
+  data folder; the window shows how far it is and searches again when it is ready.
 - शब्दरूपाणि: about 9000 nouns with their 24 forms and dictionary meanings.
 - Krit suffixes, Ganapatha, Unadi sutras, Phit sutras, Linganushasana, Shiksha, Mahabhashya,
   Paribhashendushekhara, Vaiyakarana Bhushanasara, Paramalaghumanjusha, Vakyapadiya, Tarkasangraha.
-- कोशाः: Amarakosha, Halayudha, Akhyata Chandrika, Upasargartha Chandrika, and a look-up (Ctrl+K) in
-  all the dictionaries at once. The meanings come by language: Sanskrit first (Shabdakalpadruma,
+- कोशाः: Amarakosha, Halayudha, Akhyata Chandrika, Upasargartha Chandrika, and the Dictionaries window
+  (Ctrl+K) that looks a word up in all the dictionaries at once: the search box, then a line for each
+  dictionary that has the word, then its entries. A word that is not found gives the words that start
+  like it. The dictionaries are put into an index of about 120 MB in the data folder once (about 20
+  seconds, in the background); after that a look-up is instant. The meanings come by language: Sanskrit first (Shabdakalpadruma,
   Bharati kosha), then Kannada (Shabdartha Kaustubha), Hindi (Apte) and English (Abhyankar,
   Monier-Williams, Lanman and others). Alt+Down and Alt+Up go from one dictionary to the next.
 - Your own bookmarks and study notes.
@@ -58,11 +65,12 @@ Gurmukhi, Oriya or IAST (View, Script). The menus can be in English or Sanskrit 
 | Ctrl+PageDown, Ctrl+PageUp | Next or previous in the same place: on Kashika, the Kashika of the next sutra |
 | Ctrl+G | Go to a sutra (1.1.1, or its first words) |
 | Ctrl+P | The prakriya of a form, step by step with the sutras (Enter on a step goes to its sutra) |
-| Ctrl+D | Go to a dhatu (भू, 01.0001, or a meaning), or find the dhatu of a verb form: पठति is पठ्, कर्तरि, लट्, परस्मैपदम्, प्रथमपुरुषः, एकवचनम्; पाठ्यते is णिजन्तम्, कर्मणि |
+| Ctrl+D | The Dhatu search window: a dhatu (भू, 01.0001, or a meaning), or the dhatu of a verb form: पठति is पठ्, कर्तरि, लट्, परस्मैपदम्, प्रथमपुरुषः, एकवचनम्. Enter opens its मुख्यरूपाणि |
 | Ctrl+R | The sutras the selected text refers to |
 | Ctrl+E | Search everywhere |
 | Ctrl+Shift+E | Search the commentaries |
-| Ctrl+K | Look up a word in the dictionaries; in the details box and the reading window, the word at the cursor |
+| Ctrl+K | The Dictionaries window; in the details box and the reading window, it looks up the word at the cursor |
+| Alt+S, Alt+R, Alt+D | In the Dhatu search and Dictionaries windows: the search box, the results, the details. Escape hides the window and keeps its results |
 | Alt+Down, Alt+Up | In the meanings of a word: the next or previous dictionary |
 | Ctrl+I | Where am I: the place and the number of the item |
 | Ctrl+1 to Ctrl+6 | Sutras, dhatus, noun forms, krit suffixes, ganapatha, dictionaries |
