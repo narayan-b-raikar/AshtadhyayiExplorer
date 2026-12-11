@@ -404,7 +404,7 @@ PRAKRIYAS = (("", "shuddha", "शुद्धधातुः", "The dhatu itself
 VOICES = (("tin", "kartari", "कर्तरि प्रयोगः", "Active voice"),
           ("karmani", "karmani", "कर्मणि / भावे प्रयोगः", "Passive and impersonal voice"),
           ("krut", "krut", "कृदन्तरूपाणि", "Participles and nouns"))
-OLD_KRUT_FILE = "dhatu/dhatuforms_krut.txt"     # the krdantas before Vidyut, used when the new file is missing
+OLD_KRUT_FILE = "dhatu/dhatuforms_krut.txt"     # the older list of krdantas (some forms differ from Vidyut's)
 KRUT_CELLS = ("प्रातिपदिकम्", "पुंलिङ्गम्", "स्त्रीलिङ्गम्", "नपुंसकलिङ्गम्", "अव्ययम्")
 
 
@@ -501,8 +501,6 @@ def _formsOf(prakriya, voice, baseindex):
     """The forms of a dhatu in one file: {key: forms}."""
     path = formsFile(prakriya, voice)
     forms = mapping(path).get(baseindex) if store().has(path) else None
-    if not forms and prakriya == "" and voice == "krut":
-        forms = mapping(OLD_KRUT_FILE).get(baseindex)
     return forms if isinstance(forms, dict) else {}
 
 
@@ -512,10 +510,48 @@ def _mayHave(prakriya, voice, baseindex):
     path = formsFile(prakriya, voice)
     known = verbforms.hasForms(path, baseindex)
     if known is not None:
-        return known or (prakriya == "" and voice == "krut" and bool(mapping(OLD_KRUT_FILE).get(baseindex)))
-    if store().has(path):
-        return True
-    return prakriya == "" and voice == "krut" and store().has(OLD_KRUT_FILE)
+        return known
+    return store().has(path)
+
+
+def _oldKrut(baseindex, item):
+    """The older list of krdantas: some words differ from Vidyut's (मोदितः beside मुदितः)."""
+    from . import verbforms
+    known = verbforms.hasForms(OLD_KRUT_FILE, baseindex)
+    if known is False or (known is None and not store().has(OLD_KRUT_FILE)):
+        return None
+    heading = section("कृदन्तरूपाणि, पूर्वसङ्ग्रहः", "Participles and nouns, the older list")
+
+    def forms():
+        value = mapping(OLD_KRUT_FILE).get(baseindex)
+        return value if isinstance(value, dict) else {}
+
+    def line(name, value):
+        return f"{name}: {', '.join(alternatives(value))}"
+
+    def children():
+        items = [leaf(name, show(line(name, value)), kind="krutform",
+                      detail=lambda n=name, v=value: show(f"{dhatuLabel(item)}\n{heading}\n\n{line(n, v)}"))
+                 for name, value in forms().items() if alternatives(value)]
+        return items or [leaf("none", _("No forms of this kind in the data."))]
+
+    return folder("oldkrut", heading, children, detail=lambda: show(
+        f"{dhatuLabel(item)}\n{heading}\n\n" + "\n".join(line(n, v) for n, v in forms().items() if alternatives(v))))
+
+
+def _summary(baseindex, item):
+    """The main forms of every kind in one text: the first thing to read about a dhatu."""
+    from . import verbforms
+
+    def detail():
+        text = verbforms.summary(baseindex)
+        if text is None:
+            verbforms.prepare()
+            return show(f"{dhatuLabel(item)}\n\n") + _("The verb forms are being read (about half a minute the "
+                                                          "first time). Select this item again in a moment.")
+        return show(f"{dhatuLabel(item)}\n\n{text}")
+
+    return leaf("summary", section("मुख्यरूपाणि", "Main forms"), detail=detail)
 
 
 def _voiceNodes(baseindex, item, prakriya):
@@ -562,7 +598,8 @@ def _dhatuPrayogas(entries):
 
 
 def _dhatuChildren(baseindex, item):
-    children = _voiceNodes(baseindex, item, "")
+    children = [_summary(baseindex, item)] + _voiceNodes(baseindex, item, "")
+    children.append(_oldKrut(baseindex, item))
     for prakriya, _part, sanskrit, english in PRAKRIYAS[1:]:
         if any(_mayHave(prakriya, voice, baseindex) for voice, *_rest in VOICES):
             children.append(folder(prakriya, section(sanskrit, english),
@@ -978,7 +1015,7 @@ def build():
 # ----- moving among the nodes -----
 
 PLACES = ({key for key, *_rest in COMMENTARIES} | {"vartika", "prayoga"}
-          | {key for key, *_rest in VOICES} | {key for key, *_rest in PRAKRIYAS if key}
+          | {key for key, *_rest in VOICES} | {key for key, *_rest in PRAKRIYAS if key} | {"summary", "oldkrut"}
           | {formKey(prefix, key) for prefix, _name in PADA_OF_FORMS for key, _lakara in LAKARA})
 
 

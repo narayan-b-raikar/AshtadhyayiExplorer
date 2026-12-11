@@ -17,10 +17,15 @@ downloads only the files that changed on ashtadhyayi.com.
 - धातुपाठः: the dhatus by gana, with their meanings and uses in literature, and all their forms as
   ashtadhyayi.com lists them. Each dhatu has the folders कर्तरि प्रयोगः (active), कर्मणि / भावे प्रयोगः
   (passive and impersonal) and कृदन्तरूपाणि (krdantas), then the same three for णिजन्तम् (causative),
-  सन्नन्तम् (desiderative), यङन्तम् and यङ्लुगन्तम् (intensive), when the data has them. A table of a
+  सन्नन्तम् (desiderative), यङन्तम् and यङ्लुगन्तम् (intensive), when the data has them. The first item,
+  मुख्यरूपाणि (Main forms), says the main forms of every kind in one short text (भवति, भूयते, भावयति,
+  बुभूषति, बोभूयते, बोभवीति, भूतः, भूत्वा, भवितुम्), and कृदन्तरूपाणि, पूर्वसङ्ग्रहः is the older list of
+  krdantas of ashtadhyayi.com, where some words differ (मोदितः beside मुदितः). A table of a
   lakara has its first form in its name (लट् परस्मैपदम्: भवति), so the list can be read like a summary,
   and a krdanta has its words in its name (क्त: भूतः, भूता, भूतम्). Ctrl+PageDown and Ctrl+PageUp go to
   the same table or krdanta of the next and previous dhatu.
+- Step-by-step derivations (prakriya) are not shown: ashtadhyayi.com makes them in the browser with
+  the Vidyut engine (dhatu/vidyut/vidyut_prakriya_bg_5.wasm), which needs its JavaScript.
 - The dhatu of a verb form (Ctrl+D, and Search everywhere): type पठति, पठ्यते, पाठयति, पिपठिषति, पठितः or
   आगच्छति and get the dhatu, the kind (णिजन्तम्, कर्मणि), lakara, pada, purusha and vachana (or the krt
   suffix and gender), with a list to choose from when there is more than one answer. It knows all

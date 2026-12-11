@@ -50,7 +50,8 @@ _lock = threading.Lock()
 _index = None           # the loaded _Index
 _building = None        # the thread that makes it
 INDEX_FILE = "verbindex.bin"
-INDEX_VERSION = 1
+INDEX_VERSION = 2
+SUMMARY_KRUT = ("क्त", "क्तवतु", "शतृ", "शानच्", "क्त्वा", "ल्यप्", "तुमुन्")
 
 
 def files():
@@ -61,9 +62,8 @@ def files():
             path = sections.formsFile(prakriya, voice)
             if sections.store().has(path):
                 found.append((path, prakriya, voice))
-    if not any(prakriya == "" and voice == "krut" for _p, prakriya, voice in found) \
-            and sections.store().has(sections.OLD_KRUT_FILE):
-        found.append((sections.OLD_KRUT_FILE, "", "krut"))
+    if sections.store().has(sections.OLD_KRUT_FILE):
+        found.append((sections.OLD_KRUT_FILE, "", "oldkrut"))
     return found
 
 
@@ -92,7 +92,8 @@ def _unpack(ref):
 
 
 class _Index:
-    def __init__(self, signature, fileList, bases, keys, presence, entries):
+    def __init__(self, signature, fileList, bases, keys, presence, entries, summary=None):
+        self.summary = summary or {}    # {baseindex: {"prakriya|voice": "भवति"}}
         self.signature = signature
         self.files = fileList           # [[path, prakriya, voice]]
         self.bases = bases              # [baseindex]
@@ -116,7 +117,8 @@ class _Index:
 
     def save(self, target):
         header = {"version": INDEX_VERSION, "signature": self.signature, "files": self.files, "bases": self.bases,
-                  "keys": self.keys, "presence": {path: sorted(bases) for path, bases in self.presence.items()}}
+                  "keys": self.keys, "presence": {path: sorted(bases) for path, bases in self.presence.items()},
+                  "summary": self.summary}
         temporary = target.with_name(target.name + ".tmp")
         with open(temporary, "wb") as out:
             out.write(json.dumps(header, ensure_ascii=False).encode("utf-8") + b"\n")
@@ -136,7 +138,8 @@ class _Index:
         except (OSError, ValueError):
             return None
         presence = {path: set(bases) for path, bases in header.get("presence", {}).items()}
-        return cls(signature, header["files"], header["bases"], header["keys"], presence, entries)
+        return cls(signature, header["files"], header["bases"], header["keys"], presence, entries,
+                   header.get("summary"))
 
 
 def _signature(fileList):
@@ -148,6 +151,7 @@ def _build(fileList, signature):
     bases, baseNumbers = [], {}
     keys, presence = [], {}
     values = []
+    summary = {}
     store = sections.store()
     for fileIndex, (path, prakriya, voice) in enumerate(fileList):
         data = store.loadUncached(path)
@@ -163,6 +167,9 @@ def _build(fileList, signature):
                 bases.append(base)
             baseNumber = baseNumbers[base]
             present.add(base)
+            line = _summaryLine(voice, tables)
+            if line:
+                summary.setdefault(base, {})[f"{prakriya}|{voice}"] = line
             for key, value in tables.items():
                 if key not in keyNumbers:
                     keyNumbers[key] = len(fileKeys)
@@ -188,7 +195,45 @@ def _build(fileList, signature):
     values.sort()
     entries = array("Q", values)
     del values
-    return _Index(signature, [list(f) for f in fileList], bases, keys, presence, entries)
+    return _Index(signature, [list(f) for f in fileList], bases, keys, presence, entries, summary)
+
+
+def _summaryLine(voice, tables):
+    """The main forms of one file for one dhatu: the first forms of लट् (both padas), or some krdantas."""
+    if voice in ("tin", "karmani"):
+        firsts = []
+        for prefix, _pada in sections.PADA_OF_FORMS:
+            value = tables.get(sections.formKey(prefix, "lat"))
+            if value:
+                firsts += sections.alternatives(str(value).split(";")[0])
+        return ", ".join(dict.fromkeys(firsts))
+    if voice == "krut":
+        words = []
+        for name in SUMMARY_KRUT:
+            cells = str(tables.get(name) or "").split(";")[0].split(",")
+            word = (sections.alternatives(cells[1]) if len(cells) > 1 else []) or sections.alternatives(cells[0])
+            if word:
+                words.append(f"{name} {word[0]}")
+        return ", ".join(words)
+    return ""
+
+
+def summary(baseindex):
+    """The main forms of a dhatu, a line for each kind; None when the index is not ready."""
+    current = _index
+    if current is None:
+        return None
+    lines = current.summary.get(baseindex) or {}
+    result = [_("The first form of लट् (प्रथमपुरुषः, एकवचनम्), and some krdantas.")]
+    for prakriya, _part, sanskrit, _english in sections.PRAKRIYAS:
+        name = "धातुः" if not prakriya else sanskrit
+        for voice, _vpart, vsanskrit, _venglish in sections.VOICES:
+            line = lines.get(f"{prakriya}|{voice}")
+            if line:
+                result.append(f"{name}, {vsanskrit}: {line}")
+    if len(result) == 1:
+        result.append(_("No forms of this dhatu are in the data."))
+    return "\n".join(result)
 
 
 def _make():
@@ -281,6 +326,10 @@ def analyse(text):
     if not results:
         for upasarga, rest in withoutUpasarga(form):
             add(upasarga, rest, found.find(rest))
+    # the older krdanta list repeats most of Vidyut's: keep only the words that only it has
+    vidyut = {(r["base"], r["upasarga"], r["key"]) for r in results if r["voice"] == "krut" and not r["prakriya"]}
+    results = [r for r in results if r["voice"] != "oldkrut"
+               or (r["base"], r["upasarga"], r["key"].replace("ँ", "")) not in vidyut]
     order = {key: index for index, (key, *_rest) in enumerate(sections.PRAKRIYAS)}
     voices = {key: index for index, (key, *_rest) in enumerate(sections.VOICES)}
     results.sort(key=lambda r: (bool(r["upasarga"]), order.get(r["prakriya"], 9), voices.get(r["voice"], 9)))
@@ -327,7 +376,9 @@ def describe(analysis):
     parts = [next((sa for key, _p, sa, _en in sections.PRAKRIYAS if key == analysis["prakriya"]), "")
              if analysis["prakriya"] else ""]
     cell = analysis["cell"]
-    if analysis["voice"] == "krut":
+    if analysis["voice"] == "oldkrut":
+        parts.append(f"कृत् {analysis['key']} (पूर्वसङ्ग्रहः)")
+    elif analysis["voice"] == "krut":
         parts.append(f"कृत् {analysis['key']}")
         if 0 <= cell < len(sections.KRUT_CELLS):
             parts.append(sections.KRUT_CELLS[cell])
