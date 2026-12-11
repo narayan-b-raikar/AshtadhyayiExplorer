@@ -5,6 +5,7 @@
 
     pythonw AshtadhyayiExplorer.pyw              settings and notes in the data folder next to the program
     pythonw AshtadhyayiExplorer.pyw --data DIR   settings and notes in DIR
+    pythonw AshtadhyayiExplorer.pyw --get-data   only download the texts, then exit (the installer runs this)
 """
 
 import sys
@@ -38,6 +39,10 @@ def main():
     appstate.init(_dataArgument(sys.argv[1:]))
     i18n.install(appstate.settings.option("language"))
     sys.excepthook = _logUncaught
+    if "--get-data" in sys.argv[1:]:
+        from ashx import getdata
+        getdata.runAlone()
+        return
     import wx
     from ashx.mainwin import MainFrame
     app = wx.App(False)

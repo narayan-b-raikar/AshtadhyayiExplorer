@@ -98,6 +98,8 @@ def forget():
     """After a data update: read the files again."""
     _keySets.clear()
     _index.clear()
+    from . import verbforms         # here, not at the top: verbforms reads this module
+    verbforms.forget()
 
 
 def _textOf(value):

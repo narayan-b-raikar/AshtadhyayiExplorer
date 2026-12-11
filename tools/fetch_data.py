@@ -1,14 +1,16 @@
 # Ashtadhyayi Explorer, an accessible desktop explorer for the texts of ashtadhyayi.com.
 # License: GNU General Public License v3 (GPL-3.0)
 
-"""Download the text data of ashtadhyayi.com into the textdata folder that is shipped with the program.
+"""Download the text data of ashtadhyayi.com into the textdata folder of the source (for running from the source).
+
+The built program and its installer do not contain this folder: they download the texts themselves
+(ashx/getdata.py).
 
     python tools\\fetch_data.py                 all text data (about 200 MB compressed)
     python tools\\fetch_data.py sutraani dhatu  only these folders of the repository
     python tools\\fetch_data.py --list          show what would be downloaded, download nothing
 
 Files that are already up to date are skipped, so the command can be run again after a break.
-The build (build_exe.bat, GitHub workflow) runs it before PyInstaller.
 """
 
 import builtins
@@ -50,7 +52,7 @@ def main(args):
         target.write(path, data, blob, size)
         if index % 10 == 0:
             target.saveManifest()
-    # files that left the repository are removed from the shipped data too
+    # files that left the repository are removed from this folder too
     for path in [p for p in target.files if p not in remote and not folders]:
         target.files.pop(path, None)
         target.filePath(path).unlink(missing_ok=True)
