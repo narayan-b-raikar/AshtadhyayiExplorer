@@ -11,7 +11,7 @@ The dictionaries of ashtadhyayi.com come in three shapes:
 The meanings are shown by language: the Sanskrit dictionaries first, then Kannada, Hindi and English.
 """
 
-from . import appstate
+from . import appstate, koshaindex
 from .i18n import L
 from .markup import plain
 from .translit import toDevanagari
@@ -131,10 +131,17 @@ def lookup(word):
     """[(dictionary name, language name, [entry, ...], number of entries)] for the dictionaries that have the word,
     Sanskrit dictionaries first, then Kannada, Hindi and English."""
     results = []
+    fast = koshaindex.ready()
     for name, language, sanskrit, english in ordered():
         entries, count = [], 0
-        index = _words(name)
+        index = None if fast else _words(name)
         for form in variants(word):
+            if fast:
+                entries = [e for e in (koshaindex.find(name, form) or []) if e]
+                count = len(entries)
+                if entries:
+                    break
+                continue
             if index is not None:
                 if form in index:
                     entries, count = _texts(name, str(index[form]))
@@ -180,6 +187,9 @@ def asText(word, results):
 
 
 def _startingWith(prefix, limit):
+    fast = koshaindex.startingWith(prefix, limit)
+    if fast is not None:
+        return fast
     found = set()
     for name, *_names in DICTIONARIES:
         index = _words(name)

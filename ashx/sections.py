@@ -100,6 +100,8 @@ def forget():
     _index.clear()
     from . import verbforms         # here, not at the top: verbforms reads this module
     verbforms.forget()
+    from . import koshaindex
+    koshaindex.forget()
 
 
 def _textOf(value):

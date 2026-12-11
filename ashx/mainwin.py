@@ -14,7 +14,8 @@ import sys
 import ui
 import wx
 
-from . import NAME, VERSION, appstate, getdata, i18n, lookup, prakriya, search, sections, verbforms
+from . import (NAME, VERSION, appstate, getdata, i18n, koshaindex, prakriya, search, searchwin, sections,
+               verbforms)
 from .common import copyAndSay, logError, openInBrowser, runAsync
 from .forms import FormDialog, StepsDialog, askText, pickOne, showError, showInfo
 from .nodes import resolve
@@ -38,10 +39,13 @@ Ctrl+1 to Ctrl+6: the sutras, the dhatus, the noun forms, the krit suffixes, the
 
 Going places
 Ctrl+G: go to a sutra by number (1.1.1) or by its first words
-Ctrl+D: go to a dhatu (भू, or 01.0001, or a meaning such as "to go"), or find the dhatu of a verb form:
-पठति gives पठ्, कर्तरि, लट्, परस्मैपदम्, प्रथमपुरुषः, एकवचनम् and opens its table of forms. Passive,
-causative, desiderative and intensive forms (पठ्यते, पाठयति, पिपठिषति, पापठ्यते) and krdantas are found too.
-A form that can come from more than one dhatu, or be more than one form, gives a list to choose from.
+Ctrl+D: the Dhatu search window. Type a dhatu (भू, or 01.0001, or a meaning such as "to go") or a verb
+form (करोति, पठ्यते, पाठयति, पिपठिषति, पापठ्यते, भूतः) and press Enter. In Tab order the window has the
+search box, the results, one per line, and the details of the selected result. The number of results and
+the first one are said, and the details give the मुख्यरूपाणि (main forms) of the dhatu first, then the
+table the form is in. Enter opens the main forms of the dhatu in the Explorer, from where the tables are
+one step away; Alt+T opens the table of the form, Ctrl+P its prakriya. Alt+S, Alt+R and Alt+D go to the
+search box, the results and the details. Escape hides the window, and Ctrl+D brings back its results.
 Ctrl+P: the prakriya of a form, step by step. Select a table of verb forms or a krdanta (or find it
 with Ctrl+D), press Ctrl+P and choose the form. Each line of the list is one step: the form as it stands,
 then the number and the words of the sutra that made the change. Enter goes to that sutra (Alt+Left comes
@@ -52,11 +56,12 @@ Ctrl+R: the sutras that the selected text refers to
 Finding
 Ctrl+E: search everywhere (sutras, dhatus, words, pratyaharas, ganas and more)
 Ctrl+Shift+E: search the commentaries on the sutras
-Ctrl+K: look up a word in all the dictionaries. The meanings come by language: Sanskrit first, then
-Kannada, Hindi and English. In the details box and the reading window, Ctrl+K offers the word at the
-cursor (or the selected text). The words you looked up before are in the list of the look-up box.
-In the meanings, Alt+Down and Alt+Up (or Ctrl+PageDown and Ctrl+PageUp) go to the next or previous
-dictionary and say its name.
+Ctrl+K: the Dictionaries window: look a word up in all the dictionaries. The search box, then a line for
+each dictionary that has the word (Sanskrit first, then Kannada, Hindi and English), then the entries of the
+selected dictionary. Enter on a dictionary goes to its entries; Alt+W shows all of them in the reading
+window, where Alt+Down and Alt+Up go to the next or previous dictionary. A word that is not found gives
+the words that start like it; Enter looks one up. In the details box and the reading window, Ctrl+K looks
+up the word at the cursor (or the selected text). The words looked up before are in the list of the box.
 Ctrl+F: show only the items of this list that have a text; Ctrl+Shift+F shows all again
 
 Your own
@@ -135,6 +140,7 @@ class MainFrame(wx.Frame):
             wx.CallAfter(lambda: getdata.check(self, self._dataDownloaded, firstRun=True))
         else:
             verbforms.prepare()         # the index of verb forms, in the background
+            koshaindex.prepare()        # then the index of the dictionaries
 
     # ----- menus -----
 
@@ -151,7 +157,7 @@ class MainFrame(wx.Frame):
             (_("&Home\tAlt+Home"), self.goHome), None,
             (_("&Next in the same place\tCtrl+PgDn"), lambda: self.step(1)),
             (_("&Previous in the same place\tCtrl+PgUp"), lambda: self.step(-1)), None,
-            (_("Go to &sutra...\tCtrl+G"), self.goToSutra), (_("Go to &dhatu...\tCtrl+D"), self.goToDhatu),
+            (_("Go to &sutra...\tCtrl+G"), self.goToSutra), (_("&Dhatu search...\tCtrl+D"), self.goToDhatu),
             (_("Pra&kriya of a form...\tCtrl+P"), self.showPrakriya),
             (_("&References in the text...\tCtrl+R"), self.showReferences), None,
             (_("&Where am I\tCtrl+I"), self.whereAmI)])
@@ -162,7 +168,7 @@ class MainFrame(wx.Frame):
         self._add(bar, _("F&ind"), [
             (_("&Search everywhere...\tCtrl+E"), self.searchEverywhere),
             (_("Search the &commentaries...\tCtrl+Shift+E"), self.searchCommentaries),
-            (_("Look up in the &dictionaries...\tCtrl+K"), self.lookUp), None,
+            (_("&Dictionaries...\tCtrl+K"), self.lookUp), None,
             (_("&Filter this list...\tCtrl+F"), self.filterList),
             (_("&Clear the filter\tCtrl+Shift+F"), self.clearFilter)])
         self._add(bar, _("&Bookmarks"), [
@@ -417,60 +423,40 @@ class MainFrame(wx.Frame):
         self.goTo(path)
 
     def goToDhatu(self):
-        """Go to a dhatu by its root, number or meaning, or by one of its forms: पठति is पठ्, लट्,
-        परस्मैपदम्, प्रथमपुरुषः, एकवचनम्. When there is more than one answer, they come as a list."""
-        text = askText(self, _("Dhatu or verb form (for example भू, पठति, 01.0001 or a meaning)"), _("Go to dhatu"))
-        if not text or not text.strip():
-            return
-        text = text.strip()
-        ui.message(_("Searching...") if verbforms.ready() else
-                   _("Reading the verb forms. The first time this takes about half a minute."))
-        runAsync(self, lambda: (verbforms.analyse(text), search.findDhatus(text)),
-                 lambda result, error: self._dhatuFound(text, result, error))
+        """The Dhatu search window: find a dhatu by its root, number or meaning, or by one of its forms
+        (पठति is पठ्, लट्, परस्मैपदम्, प्रथमपुरुषः, एकवचनम्). Enter opens its main forms here."""
+        self._searchWindow("dhatuWindow", searchwin.DhatuSearchFrame).open(returnTo=self)
 
-    def _dhatuFound(self, text, result, error):
-        if error:
-            showError(self, error)
-            return
-        forms, roots = result
-        choices = [(verbforms.label(a), verbforms.path(a), a) for a in forms]
-        index = sections.dhatuIndex()
-        for base in roots:
-            item = index.get(base, {})
-            choices.append((f"{sections.dhatuLabel(item)} ({sections.GANA.get(str(item.get('gana', '')), '')}, {base})",
-                            sections.dhatuPath(base), None))
-        if not choices:
-            ui.message(_("Not found."))
-            showInfo(self, _("{text} is not a dhatu, nor one of the verb forms in the data. A form with an upasarga is "
-                             "found only with the common sandhi, and the words of a compound or a sentence are not "
-                             "split.")
-                     .format(text=text))
-            return
-        if len(choices) > 1:
-            prompt = (_("{text}: {n} answers. Choose one:") if forms else _("{n} dhatus match. Choose one:")).format(
-                text=text, n=len(choices))
-            choice = pickOne(self, prompt, [label for label, _path, _a in choices], title=_("Go to dhatu"))
-            if choice is None:
-                return
-            choices = [choices[choice]]
-        label, path, analysis = choices[0]
-        if analysis:
-            self.lastForm = (path, analysis["cell"], text)       # Ctrl+P then starts with this form
-        self.goTo(path, speak=False)
-        ui.message(label)
+    def _searchWindow(self, name, kind):
+        window = getattr(self, name, None)
+        if window is None:
+            window = kind(self)
+            setattr(self, name, window)
+        return window
 
-    def showPrakriya(self):
-        """The prakriya of one form of the selected table or krdanta, step by step with the sutras."""
-        node = self.selected()
-        path = (node.target or node.path) if node is not None else ""
+    def showPrakriya(self, path=None, preselect=None, parent=None, afterGo=None):
+        """The prakriya of one form of the selected table or krdanta, step by step with the sutras.
+        path: the table instead of the selected item; preselect: (cell, form) to start the list at;
+        parent: the window the dialogs belong to; afterGo: called before going to the sutra of a step."""
+        parent = parent or self
+        if path is None:
+            node = self.selected()
+            path = (node.target or node.path) if node is not None else ""
+            last = getattr(self, "lastForm", None)
+            if prakriya.placeOf(path) is None and last and path.endswith("/summary") \
+                    and last[0].startswith(path[:-len("summary")]):
+                path = last[0]           # on the main forms of a dhatu found with Ctrl+D: the form found
+        if preselect is None:
+            last = getattr(self, "lastForm", None)
+            preselect = (last[1], last[2]) if last and last[0] == path else None
         if prakriya.placeOf(path) is None:
             ui.message(_("No form selected."))
-            showInfo(self, _("Select a table of verb forms (such as लट् परस्मैपदम्) or a krdanta (such as क्त) of a "
-                             "dhatu, then press Ctrl+P. Ctrl+D finds the place of a form such as पठति."))
+            showInfo(parent, _("Select a table of verb forms (such as लट् परस्मैपदम्) or a krdanta (such as क्त) of a "
+                               "dhatu, then press Ctrl+P. Ctrl+D finds the place of a form such as पठति."))
             return
         reason = prakriya.available()
         if reason:
-            showError(self, reason)
+            showError(parent, reason)
             return
         forms = prakriya.formsOf(path)
         if not forms:
@@ -478,13 +464,13 @@ class MainFrame(wx.Frame):
             return
         # a krdanta starts at its first word (भूतः), not at the stem
         selection = next((i for i, (_label, _form, cell) in enumerate(forms) if cell in (1, 4)), 0)
-        last = getattr(self, "lastForm", None)
-        if last and last[0] == path:
-            wanted = verbforms.normal(last[2])
-            cells = [i for i, (_label, form, cell) in enumerate(forms) if cell == last[1] or last[1] == 15]
+        if preselect:
+            wantedCell, text = preselect
+            wanted = verbforms.normal(text)
+            cells = [i for i, (_label, form, cell) in enumerate(forms) if cell == wantedCell or wantedCell == 15]
             selection = next((i for i in cells if verbforms.normal(forms[i][1]) == wanted), cells[0] if cells else 0)
         if len(forms) > 1:
-            choice = pickOne(self, _("Prakriya of which form?"), [appstate.show(label) for label, _f, _c in forms],
+            choice = pickOne(parent, _("Prakriya of which form?"), [appstate.show(label) for label, _f, _c in forms],
                              selection=selection, title=_("Prakriya"))
             if choice is None:
                 return
@@ -497,14 +483,15 @@ class MainFrame(wx.Frame):
                 return problem
 
         runAsync(self, work,
-                 lambda result, error: self._prakriyaMade(label, form, result, error))
+                 lambda result, error: self._prakriyaMade(label, form, result, error, parent, afterGo))
 
-    def _prakriyaMade(self, label, form, result, error):
+    def _prakriyaMade(self, label, form, result, error, parent=None, afterGo=None):
+        parent = parent or self
         if error:
-            showError(self, error)
+            showError(parent, error)
             return
         if isinstance(result, prakriya.PrakriyaError):
-            showError(self, str(result))
+            showError(parent, str(result))
             return
         lines = prakriya.lines(result)
         steps = sum(len(item[1]) for item in result)
@@ -514,14 +501,18 @@ class MainFrame(wx.Frame):
         if not found:
             intro = _("The grammar engine gives {forms}, not {form}.").format(
                 forms=", ".join(appstate.show(text) for text, _s in result), form=appstate.show(form)) + " " + intro
-        dlg = StepsDialog(self, f"{_('Prakriya')}: {appstate.show(form)}", intro, lines)
+        dlg = StepsDialog(parent, f"{_('Prakriya')}: {appstate.show(form)}", intro, lines)
         try:
             dlg.ShowModal()
             target = dlg.target
         finally:
             dlg.Destroy()
         if target:
+            if afterGo:
+                afterGo()
+            self.Raise()
             self.goTo(target)
+            self.list.SetFocus()
 
     def showReferences(self):
         node = self.selected()
@@ -574,50 +565,18 @@ class MainFrame(wx.Frame):
                  showError(self, error) if error else self._showResults(text, result))
 
     def lookUp(self, word=None, default=None, parent=None):
-        """Look a word up in all the dictionaries. Without a word, ask for it: the box offers the word at
-        the cursor of the details box (or default), and the words looked up before."""
-        parent = parent or self
+        """The Dictionaries window. word (or default, from the details box or the reading window) is looked
+        up at once; without one the window shows the word at the cursor of the details box in its search box,
+        or its last results. Escape goes back to the window it was opened from (parent)."""
+        window = self._searchWindow("dictionaryWindow", searchwin.DictionaryFrame)
+        word = (word or default or "").strip() or None
+        if word is None and self.FindFocus() is self.details:
+            word = wordOf(self.details).strip() or None
         if word is None:
-            if default is None:
-                default = ""
-                node = self.selected()
-                if self.FindFocus() is self.details:
-                    default = wordOf(self.details)
-                elif node is not None and node.kind == "shabda":
-                    default = sections.shabdaIndex().get(node.key, {}).get("word", "")
-            history = list(appstate.settings.option("lookupHistory") or [])
-            word = askText(parent, _("Word to look up"), _("Look up in the dictionaries"), default=default,
-                           choices=history or None)
-        word = (word or "").strip()
-        if not word:
-            return
-        self._remember(word)
-        ui.message(_("Searching..."))
-
-        def done(result, error):
-            if error:
-                showError(parent, error)
-                return
-            found, suggestions = result
-            if found:
-                text, marks = lookup.asText(word, found)
-                self.showText(f"{word} - {_('Dictionaries')}", text, marks=marks)
-                return
-            if not suggestions:
-                ui.message(_("Not found."))
-                showInfo(parent, _("{text} is not in the dictionaries.").format(text=word))
-                return
-            choice = pickOne(parent, _("{text} was not found. Words that start like it:").format(text=word),
-                             [appstate.show(w) for w in suggestions], title=_("Look up in the dictionaries"))
-            if choice is not None:
-                self.lookUp(suggestions[choice], parent=parent)
-
-        runAsync(self, lambda: (lookup.lookup(word), lookup.suggestions(word)), done)
-
-    def _remember(self, word):
-        """Keep the last 30 words looked up, the newest first, for the look-up box."""
-        history = [w for w in (appstate.settings.option("lookupHistory") or []) if w != word]
-        appstate.settings.set("lookupHistory", [word] + history[:29])
+            node = self.selected()
+            if node is not None and node.kind == "shabda" and not window.items:
+                window.box.SetValue(sections.shabdaIndex().get(node.key, {}).get("word", ""))
+        window.open(word, returnTo=parent or self)
 
     def filterList(self):
         text = askText(self, _("Show only the items that have this text"), _("Filter"), default=self.filterText)
@@ -843,6 +802,7 @@ class MainFrame(wx.Frame):
     def _dataDownloaded(self, changed):
         if changed:
             verbforms.prepare()
+            koshaindex.prepare()
             self.rebuild()
             ui.message(self.current.title or _("Home"))
 
@@ -865,6 +825,14 @@ class MainFrame(wx.Frame):
         except Exception:
             logError("Could not save the place", withTrace=True)
         ui.sink = None
+        self.closing = True
+        for name in ("dhatuWindow", "dictionaryWindow"):
+            window = getattr(self, name, None)
+            if window is not None:
+                try:
+                    window.Destroy()
+                except RuntimeError:
+                    pass
         if self.reader:
             try:
                 self.reader.Destroy()

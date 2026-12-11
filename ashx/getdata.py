@@ -121,16 +121,21 @@ def download(parent, changes, done):
 
 
 def prepareVerbForms(parent, then):
-    """Make the index of verb forms (about half a minute) with a progress window, then call then()."""
-    from . import verbforms
-    dialog = wx.ProgressDialog(_("Preparing the verb forms"),
-                               _("Reading the forms of the dhatus, so that Go to dhatu can find the dhatu of a "
-                                 "form. This takes about half a minute."),
+    """Make the index of verb forms and of the dictionaries (about a minute) with a progress window,
+    then call then(). The program makes them by itself when they are missing; here they are ready at once."""
+    from . import koshaindex, verbforms
+    dialog = wx.ProgressDialog(_("Preparing the verb forms and the dictionaries"),
+                               _("Reading the forms of the dhatus and the dictionaries once, so that dhatu search "
+                                 "and look-up are fast. This takes about a minute."),
                                parent=parent, style=wx.PD_APP_MODAL | wx.PD_ELAPSED_TIME)
-    ui.message(_("Preparing the verb forms. This takes about half a minute."))
+    ui.message(_("Preparing the verb forms and the dictionaries. This takes about a minute."))
     timer = wx.Timer(dialog)
     dialog.Bind(wx.EVT_TIMER, lambda event: dialog.Pulse())
     timer.Start(300)
+
+    def work():
+        verbforms.index()
+        koshaindex.make()
 
     def finished(_result, error):
         if error:
@@ -142,7 +147,7 @@ def prepareVerbForms(parent, then):
             pass
         then()
 
-    runAsync(parent, verbforms.index, finished)
+    runAsync(parent, work, finished)
 
 
 def runAlone():

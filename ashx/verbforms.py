@@ -147,13 +147,24 @@ def _signature(fileList):
     return [[path, store.blob(path), store.size(path)] for path, _prakriya, _voice in fileList]
 
 
+_progress = [0, 0]           # files read, files to read, while the index is being made
+
+
+def progress():
+    """How far the making of the index is, from 0 to 1; None when it is not being made."""
+    done, total = _progress
+    return done / total if total and _index is None else None
+
+
 def _build(fileList, signature):
     bases, baseNumbers = [], {}
     keys, presence = [], {}
     values = []
     summary = {}
     store = sections.store()
+    _progress[:] = [0, len(fileList)]
     for fileIndex, (path, prakriya, voice) in enumerate(fileList):
+        _progress[0] = fileIndex
         data = store.loadUncached(path)
         if isinstance(data, dict) and isinstance(data.get("data"), dict) and "name" in data:
             data = data["data"]
@@ -192,6 +203,7 @@ def _build(fileList, signature):
         keys.append(fileKeys)
         presence[path] = present
         del data
+    _progress[0] = len(fileList)
     values.sort()
     entries = array("Q", values)
     del values
@@ -409,3 +421,23 @@ def path(analysis):
         parts.append(analysis["prakriya"])
     parts += [analysis["voice"], analysis["key"]]
     return "/".join(parts)
+
+
+def formsText(analysis):
+    """The table of forms (or the krdanta) that the form of an analysis is in, with its heading."""
+    base, prakriya, voice, key = analysis["base"], analysis["prakriya"], analysis["voice"], analysis["key"]
+    if voice == "oldkrut":
+        value = sections.mapping(sections.OLD_KRUT_FILE).get(base)
+        value = value.get(key) if isinstance(value, dict) else None
+        heading = "कृदन्तरूपाणि, पूर्वसङ्ग्रहः"
+        return f"{heading}\n{key}: {', '.join(sections.alternatives(value))}" if value else ""
+    value = sections._formsOf(prakriya, voice, base).get(key)
+    if not value:
+        return ""
+    names = [next((sa for k, _p, sa, _en in sections.PRAKRIYAS if k == prakriya), "")] if prakriya else []
+    names.append(next((sa for k, _p, sa, _en in sections.VOICES if k == voice), ""))
+    if voice == "krut":
+        return ", ".join(names) + "\n" + sections._krutDetail(key, value)
+    pada, lakara = sections.splitFormKey(key) or ("", key)
+    names.append(f"{lakara} {pada}")
+    return ", ".join(n for n in names if n) + "\n" + sections._formsTable(value, sections.PURUSHA)
