@@ -20,7 +20,9 @@ downloads only the files that changed on ashtadhyayi.com.
 - Krit suffixes, Ganapatha, Unadi sutras, Phit sutras, Linganushasana, Shiksha, Mahabhashya,
   Paribhashendushekhara, Vaiyakarana Bhushanasara, Paramalaghumanjusha, Vakyapadiya, Tarkasangraha.
 - कोशाः: Amarakosha, Halayudha, Akhyata Chandrika, Upasargartha Chandrika, and a look-up (Ctrl+K) in
-  Monier-Williams, Apte (Hindi), Shabdakalpadruma, Abhyankar, Shabdartha Kaustubha (Kannada) and others.
+  all the dictionaries at once. The meanings come by language: Sanskrit first (Shabdakalpadruma,
+  Bharati kosha), then Kannada (Shabdartha Kaustubha), Hindi (Apte) and English (Abhyankar,
+  Monier-Williams, Lanman and others). Alt+Down and Alt+Up go from one dictionary to the next.
 - Your own bookmarks and study notes.
 
 The texts can be shown in Devanagari, Kannada, Telugu, Malayalam, Tamil, Gujarati, Bengali,
@@ -39,7 +41,10 @@ Gurmukhi, Oriya or IAST (View, Script). The menus can be in English or Sanskrit 
 | Ctrl+R | The sutras the selected text refers to |
 | Ctrl+E | Search everywhere |
 | Ctrl+Shift+E | Search the commentaries |
-| Ctrl+K | Look up a word in the dictionaries |
+| Ctrl+K | Look up a word in the dictionaries; in the details box and the reading window, the word at the cursor |
+| Alt+Down, Alt+Up | In the meanings of a word: the next or previous dictionary |
+| Ctrl+I | Where am I: the place and the number of the item |
+| Ctrl+1 to Ctrl+6 | Sutras, dhatus, noun forms, krit suffixes, ganapatha, dictionaries |
 | Ctrl+F, Ctrl+Shift+F | Filter the list, show all again |
 | Ctrl+B, Ctrl+Shift+B | Add or remove a bookmark, show the bookmarks |
 | Ctrl+N, Ctrl+Shift+N | Write a note, show the notes |
@@ -62,10 +67,31 @@ to the program.
 Settings, bookmarks and notes are kept in a `data` folder next to the program, or in
 `%APPDATA%\AshtadhyayiExplorer` when that folder cannot be written. `--data FOLDER` chooses another.
 
-## Building the program
+## The texts
 
-`build_exe.bat` installs PyInstaller, brings the text data up to date (`tools\fetch_data.py`) and builds
-`dist\AshtadhyayiExplorer\AshtadhyayiExplorer.exe`.
+The program and its installer do not contain the texts of ashtadhyayi.com. They are downloaded from
+[GitHub](https://github.com/ashtadhyayi-com/data) into the data folder:
+
+- while the program is installed (the part "Download the texts now" of the installer);
+- when the program starts and finds no texts: it says how much there is and asks first;
+- later, new and changed texts with File, Check for data updates.
+
+`AshtadhyayiExplorer.exe --get-data` (or `pythonw AshtadhyayiExplorer.pyw --get-data`) only downloads
+the texts and exits; the installer runs it. The `textdata` folder of this repository is used when the
+program runs from the source; `tools\fetch_data.py` brings it up to date.
+
+## Building the program and the installer
+
+- `build_exe.bat` installs PyInstaller and builds the program folder
+  `dist\AshtadhyayiExplorer\AshtadhyayiExplorer.exe` (without the texts).
+- `build_installer.cmd` runs `build_exe.bat`, then makes the installer
+  `dist\AshtadhyayiExplorer-1.0.0-setup.exe` from `installer\AshtadhyayiExplorer.nsi`. It needs
+  [NSIS 3](https://nsis.sourceforge.io) on the computer. The version comes from `ashx\__init__.py`.
+
+The installer needs no administrator rights: it installs for the person who runs it, in
+`%LOCALAPPDATA%\Programs\AshtadhyayiExplorer`, with shortcuts in the Start menu (and on the desktop
+if chosen). It can be uninstalled from Settings, Apps; the uninstaller removes the texts and asks
+before it removes the settings, bookmarks and notes.
 
 ## The code
 
@@ -74,7 +100,9 @@ Settings, bookmarks and notes are kept in a `data` folder next to the program, o
 - `ashx/sections.py`: the tree of folders made from the data files.
 - `ashx/search.py`, `ashx/lookup.py`: searching and the dictionaries.
 - `ashx/textwin.py`: the reading window. `ashx/forms.py`: accessible dialogs.
-- `ashx/datastore.py`: the data files and their updates. `ashx/appstate.py`: settings, bookmarks, notes.
+- `ashx/datastore.py`: the data files and their updates. `ashx/getdata.py`: downloading the texts (first
+  start, installer, updates). `ashx/appstate.py`: settings, bookmarks, notes.
+- `installer/AshtadhyayiExplorer.nsi`: the NSIS installer.
 - `ashx/markup.py`, `ashx/translit.py`, `ashx/i18n.py`: the text markup, scripts and menu language.
 - `ui.py`: speech through the screen reader.
 

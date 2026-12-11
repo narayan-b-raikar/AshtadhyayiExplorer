@@ -14,12 +14,11 @@ import sys
 import ui
 import wx
 
-from . import NAME, VERSION, appstate, i18n, lookup, search, sections
+from . import NAME, VERSION, appstate, getdata, i18n, lookup, search, sections
 from .common import copyAndSay, logError, openInBrowser, runAsync
-from .datastore import remoteFiles
-from .forms import FormDialog, askText, confirm, pickOne, showError, showInfo
+from .forms import FormDialog, askText, pickOne, showError, showInfo
 from .nodes import resolve
-from .textwin import TextFrame
+from .textwin import TextFrame, wordOf
 from .translit import SCRIPTS, toDevanagari
 
 KEYS_HELP = """Keys of Ashtadhyayi Explorer
@@ -34,6 +33,8 @@ Kashika this goes to the same commentary on the next sutra; on a sutra, to the n
 across padas.
 Tab: between the list and the details box
 Letters: jump to the items that start with the letter
+Ctrl+I: where am I: the place, and the number of the item in the list
+Ctrl+1 to Ctrl+6: the sutras, the dhatus, the noun forms, the krit suffixes, the ganapatha, the dictionaries
 
 Going places
 Ctrl+G: go to a sutra by number (1.1.1) or by its first words
@@ -43,7 +44,11 @@ Ctrl+R: the sutras that the selected text refers to
 Finding
 Ctrl+E: search everywhere (sutras, dhatus, words, pratyaharas, ganas and more)
 Ctrl+Shift+E: search the commentaries on the sutras
-Ctrl+K: look up a word in all the dictionaries
+Ctrl+K: look up a word in all the dictionaries. The meanings come by language: Sanskrit first, then
+Kannada, Hindi and English. In the details box and the reading window, Ctrl+K offers the word at the
+cursor (or the selected text). The words you looked up before are in the list of the look-up box.
+In the meanings, Alt+Down and Alt+Up (or Ctrl+PageDown and Ctrl+PageUp) go to the next or previous
+dictionary and say its name.
 Ctrl+F: show only the items of this list that have a text; Ctrl+Shift+F shows all again
 
 Your own
@@ -52,14 +57,19 @@ Ctrl+N: write a study note on the selected item; Ctrl+Shift+N: show the notes
 
 Reading
 F4: the reading window. There Alt+Down and Alt+Up (or Ctrl+PageDown and Ctrl+PageUp) show the next
-or previous item, Ctrl+F finds, F3 finds again, Ctrl+L goes to a line, Ctrl+S saves, Escape closes.
+or previous item, Ctrl+F finds, F3 finds again, Ctrl+L goes to a line, Ctrl+K looks up the word at the
+cursor, Ctrl+S saves, Escape closes.
 Ctrl+C: copy the name of the item (in the details box: the selected text)
 Ctrl+Shift+C: copy the whole text
 
 Settings
 Ctrl+Comma: settings (language of the menus, script of the texts, digits, font size)
 View, Script: show the texts in Kannada, Telugu, Tamil, IAST and other scripts
+File, Check for data updates: download new or changed texts of ashtadhyayi.com
 """
+
+# Ctrl+1 to Ctrl+6: the sections used most
+QUICK_SECTIONS = ("sutraani", "dhatu", "shabda", "krut", "ganapath", "kosha")
 
 
 class MainFrame(wx.Frame):
@@ -113,6 +123,8 @@ class MainFrame(wx.Frame):
         else:
             self.openFolder(self.root, record=False, speak=False)
         self.list.SetFocus()
+        if getdata.missing():
+            wx.CallAfter(lambda: getdata.check(self, self._dataDownloaded, firstRun=True))
 
     # ----- menus -----
 
@@ -130,7 +142,12 @@ class MainFrame(wx.Frame):
             (_("&Next in the same place\tCtrl+PgDn"), lambda: self.step(1)),
             (_("&Previous in the same place\tCtrl+PgUp"), lambda: self.step(-1)), None,
             (_("Go to &sutra...\tCtrl+G"), self.goToSutra), (_("Go to &dhatu...\tCtrl+D"), self.goToDhatu),
-            (_("&References in the text...\tCtrl+R"), self.showReferences)])
+            (_("&References in the text...\tCtrl+R"), self.showReferences), None,
+            (_("&Where am I\tCtrl+I"), self.whereAmI)])
+        sectionsMenu = self._add(bar, _("&Sections"), [])
+        for number, key in enumerate(QUICK_SECTIONS, start=1):
+            item = sectionsMenu.Append(wx.ID_ANY, f"{self._sectionTitle(key)}\tCtrl+{number}")
+            self.Bind(wx.EVT_MENU, lambda e, k=key: self._run(lambda: self.goSection(k)), item)
         self._add(bar, _("F&ind"), [
             (_("&Search everywhere...\tCtrl+E"), self.searchEverywhere),
             (_("Search the &commentaries...\tCtrl+Shift+E"), self.searchCommentaries),
@@ -455,35 +472,51 @@ class MainFrame(wx.Frame):
         runAsync(self, lambda: search.commentaries(text, keys), lambda result, error:
                  showError(self, error) if error else self._showResults(text, result))
 
-    def lookUp(self, word=None):
+    def lookUp(self, word=None, default=None, parent=None):
+        """Look a word up in all the dictionaries. Without a word, ask for it: the box offers the word at
+        the cursor of the details box (or default), and the words looked up before."""
+        parent = parent or self
         if word is None:
-            node = self.selected()
-            default = ""
-            if node is not None and node.kind == "shabda":
-                default = sections.shabdaIndex().get(node.key, {}).get("word", "")
-            word = askText(self, _("Word to look up"), _("Look up in the dictionaries"), default=default)
+            if default is None:
+                default = ""
+                node = self.selected()
+                if self.FindFocus() is self.details:
+                    default = wordOf(self.details)
+                elif node is not None and node.kind == "shabda":
+                    default = sections.shabdaIndex().get(node.key, {}).get("word", "")
+            history = list(appstate.settings.option("lookupHistory") or [])
+            word = askText(parent, _("Word to look up"), _("Look up in the dictionaries"), default=default,
+                           choices=history or None)
+        word = (word or "").strip()
         if not word:
             return
+        self._remember(word)
         ui.message(_("Searching..."))
 
         def done(result, error):
             if error:
-                showError(self, error)
+                showError(parent, error)
                 return
             found, suggestions = result
             if found:
-                self.showText(f"{word} - {_('Dictionaries')}", lookup.asText(word, found))
+                text, marks = lookup.asText(word, found)
+                self.showText(f"{word} - {_('Dictionaries')}", text, marks=marks)
                 return
             if not suggestions:
                 ui.message(_("Not found."))
-                showInfo(self, _("{text} is not in the dictionaries.").format(text=word))
+                showInfo(parent, _("{text} is not in the dictionaries.").format(text=word))
                 return
-            choice = pickOne(self, _("{text} was not found. Words that start with it:").format(text=word),
+            choice = pickOne(parent, _("{text} was not found. Words that start like it:").format(text=word),
                              [appstate.show(w) for w in suggestions], title=_("Look up in the dictionaries"))
             if choice is not None:
-                self.lookUp(suggestions[choice])
+                self.lookUp(suggestions[choice], parent=parent)
 
         runAsync(self, lambda: (lookup.lookup(word), lookup.suggestions(word)), done)
+
+    def _remember(self, word):
+        """Keep the last 30 words looked up, the newest first, for the look-up box."""
+        history = [w for w in (appstate.settings.option("lookupHistory") or []) if w != word]
+        appstate.settings.set("lookupHistory", [word] + history[:29])
 
     def filterList(self):
         text = askText(self, _("Show only the items that have this text"), _("Filter"), default=self.filterText)
@@ -498,6 +531,32 @@ class MainFrame(wx.Frame):
         self.filterText = ""
         self.fillList(here.key if here else None)
         ui.message(self.countText(len(self.items)))
+
+    # ----- where am I, and the main sections -----
+
+    def whereAmI(self):
+        """Say the place (the folders from Home) and the number of the selected item in the list."""
+        place = " / ".join(n.title for n in self.current.ancestors()[1:] + [self.current]) or _("Home")
+        node = self.selected()
+        if node is None:
+            ui.message(f"{place}. {self.countText(0)}")
+            return
+        number = _("{i} of {n}").format(i=self.list.GetSelection() + 1, n=len(self.items))
+        filtered = _("Filter: {text}.").format(text=self.filterText) if self.filterText else ""
+        ui.message(f"{place}. {self.fullTitle(node)}, {number}. {filtered}".strip())
+
+    def _sectionTitle(self, key):
+        node = self.root.child(key) if self.root.isLoaded() else None
+        if node is not None:
+            return node.title
+        return {"sutraani": _("Sutras"), "dhatu": _("Dhatus"), "shabda": _("Noun forms"),
+                "krut": _("Krit suffixes"), "ganapath": _("Ganapatha"), "kosha": _("Dictionaries")}.get(key, key)
+
+    def goSection(self, key):
+        if self.root.child(key) is None:
+            ui.message(_("This section is not on this computer. Use File, Check for data updates."))
+            return
+        self.goTo(key, inside=True)
 
     # ----- bookmarks and notes -----
 
@@ -541,8 +600,12 @@ class MainFrame(wx.Frame):
 
     # ----- reading and copying -----
 
-    def showText(self, title, text):
-        TextFrame(self, title, text, fontSize=appstate.settings.option("fontSize"))
+    def showText(self, title, text, marks=None):
+        holder = []
+        frame = TextFrame(self, title, text, fontSize=appstate.settings.option("fontSize"), marks=marks,
+                          lookUp=lambda word: self.lookUp(default=word, parent=holder[0] if holder else self))
+        holder.append(frame)
+        return frame
 
     def openReader(self):
         node = self.selected()
@@ -560,7 +623,8 @@ class MainFrame(wx.Frame):
                 return
             except RuntimeError:
                 self.reader = None
-        self.reader = TextFrame(self, title, text, step=self._readStep, fontSize=appstate.settings.option("fontSize"))
+        self.reader = TextFrame(self, title, text, step=self._readStep, fontSize=appstate.settings.option("fontSize"),
+                                lookUp=lambda word: self.lookUp(default=word, parent=self.reader))
         self.reader.Bind(wx.EVT_CLOSE, self._readerClosed)
 
     def _readStep(self, direction):
@@ -673,62 +737,12 @@ class MainFrame(wx.Frame):
         _openPath(path)
 
     def checkUpdates(self):
-        ui.message(_("Checking for data updates..."))
-        self.SetStatusText(_("Checking for data updates..."))
+        getdata.check(self, self._dataDownloaded)
 
-        def done(result, error):
-            if error:
-                showError(self, error)
-                return
-            if not result:
-                ui.message(_("The data is up to date."))
-                showInfo(self, _("The data is up to date."))
-                return
-            size = sum(s for _p, _b, s in result) / 1e6
-            if confirm(self, _("{n} data files are new or changed ({mb:.1f} MB). Download them now?")
-                       .format(n=len(result), mb=size)):
-                self.downloadUpdates(result)
-
-        runAsync(self, lambda: appstate.store.changes(remoteFiles()), done)
-
-    def downloadUpdates(self, changes):
-        dialog = wx.ProgressDialog(_("Data updates"), _("Downloading..."), maximum=1000, parent=self,
-                                   style=wx.PD_APP_MODAL | wx.PD_CAN_ABORT | wx.PD_AUTO_HIDE | wx.PD_ELAPSED_TIME)
-        state = {"cancel": False, "spoken": -1}
-
-        def progress(index, count, path, done, total):
-            wx.CallAfter(show, index, count, path, done, total)
-
-        def show(index, count, path, done, total):
-            if state["cancel"]:
-                return
-            share = (index + (done / total if total else 0)) / max(1, count)
-            try:
-                keepGoing, _skip = dialog.Update(min(999, int(share * 1000)),
-                                                 _("File {i} of {n}: {path}").format(i=index + 1, n=count, path=path))
-            except RuntimeError:
-                return
-            if not keepGoing:
-                state["cancel"] = True
-            percent = int(share * 10) * 10
-            if percent != state["spoken"]:
-                state["spoken"] = percent
-                ui.message(f"{percent}%")
-
-        def finished(count, error):
-            try:
-                dialog.Destroy()
-            except RuntimeError:
-                pass
-            sections.forget()
-            appstate.store.forget()
+    def _dataDownloaded(self, changed):
+        if changed:
             self.rebuild()
-            if error:
-                showError(self, error)
-            else:
-                showInfo(self, _("{n} data files were downloaded.").format(n=count or 0))
-
-        runAsync(self, lambda: appstate.store.applyUpdates(changes, progress, lambda: state["cancel"]), finished)
+            ui.message(self.current.title or _("Home"))
 
     # ----- help -----
 

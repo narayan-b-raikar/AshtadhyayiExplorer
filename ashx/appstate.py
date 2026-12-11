@@ -29,6 +29,7 @@ DEFAULTS = {
     "lastPath": "",
     "speakOnOpen": True,        # say the name of a folder and its first line when it opens
     "fontSize": 12,
+    "lookupHistory": [],        # the words looked up in the dictionaries, the newest first
 }
 
 
