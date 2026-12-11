@@ -16,6 +16,11 @@ downloads only the files that changed on ashtadhyayi.com.
 - माहेश्वरसूत्राणि and प्रत्याहाराः.
 - धातुपाठः: the dhatus by gana, with their meanings, the verb forms of all ten lakaras, the krdanta
   forms and uses in literature.
+- The dhatu of a verb form (Ctrl+D, and Search everywhere): type पठति, अपठत्, भूत्वा or आगच्छति and get the
+  dhatu, lakara, pada, purusha and vachana (or the krt suffix), with a list to choose from when there is
+  more than one answer. It knows the active forms of the ten lakaras and the krdanta forms that
+  ashtadhyayi.com lists, about 280,000 forms, and takes off an upasarga, also with the common vowel
+  sandhi (उपागच्छत्, अभ्यगच्छत्). Passive, causative and desiderative forms are not in the data.
 - शब्दरूपाणि: about 9000 nouns with their 24 forms and dictionary meanings.
 - Krit suffixes, Ganapatha, Unadi sutras, Phit sutras, Linganushasana, Shiksha, Mahabhashya,
   Paribhashendushekhara, Vaiyakarana Bhushanasara, Paramalaghumanjusha, Vakyapadiya, Tarkasangraha.
@@ -37,7 +42,7 @@ Gurmukhi, Oriya or IAST (View, Script). The menus can be in English or Sanskrit 
 | Alt+Left, Alt+Right | Back, forward |
 | Ctrl+PageDown, Ctrl+PageUp | Next or previous in the same place: on Kashika, the Kashika of the next sutra |
 | Ctrl+G | Go to a sutra (1.1.1, or its first words) |
-| Ctrl+D | Go to a dhatu (भू, 01.0001, or a meaning) |
+| Ctrl+D | Go to a dhatu (भू, 01.0001, or a meaning), or find the dhatu of a verb form: पठति is पठ्, लट्, परस्मैपदम्, प्रथमपुरुषः, एकवचनम् |
 | Ctrl+R | The sutras the selected text refers to |
 | Ctrl+E | Search everywhere |
 | Ctrl+Shift+E | Search the commentaries |

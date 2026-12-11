@@ -14,7 +14,7 @@ import sys
 import ui
 import wx
 
-from . import NAME, VERSION, appstate, getdata, i18n, lookup, search, sections
+from . import NAME, VERSION, appstate, getdata, i18n, lookup, search, sections, verbforms
 from .common import copyAndSay, logError, openInBrowser, runAsync
 from .forms import FormDialog, askText, pickOne, showError, showInfo
 from .nodes import resolve
@@ -38,7 +38,9 @@ Ctrl+1 to Ctrl+6: the sutras, the dhatus, the noun forms, the krit suffixes, the
 
 Going places
 Ctrl+G: go to a sutra by number (1.1.1) or by its first words
-Ctrl+D: go to a dhatu (भू, or 01.0001, or a meaning such as "to go")
+Ctrl+D: go to a dhatu (भू, or 01.0001, or a meaning such as "to go"), or find the dhatu of a verb form:
+पठति gives पठ्, लट्, परस्मैपदम्, प्रथमपुरुषः, एकवचनम् and opens its table of forms. A form that can come
+from more than one dhatu, or be more than one form, gives a list to choose from.
 Ctrl+R: the sutras that the selected text refers to
 
 Finding
@@ -404,23 +406,43 @@ class MainFrame(wx.Frame):
         self.goTo(path)
 
     def goToDhatu(self):
-        text = askText(self, _("Dhatu (for example भू, 01.0001 or a meaning)"), _("Go to dhatu"))
-        if not text:
+        """Go to a dhatu by its root, number or meaning, or by one of its forms: पठति is पठ्, लट्,
+        परस्मैपदम्, प्रथमपुरुषः, एकवचनम्. When there is more than one answer, they come as a list."""
+        text = askText(self, _("Dhatu or verb form (for example भू, पठति, 01.0001 or a meaning)"), _("Go to dhatu"))
+        if not text or not text.strip():
             return
-        found = search.findDhatus(text)
-        if not found:
+        text = text.strip()
+        ui.message(_("Searching..."))
+        runAsync(self, lambda: (verbforms.analyse(text), search.findDhatus(text)),
+                 lambda result, error: self._dhatuFound(text, result, error))
+
+    def _dhatuFound(self, text, result, error):
+        if error:
+            showError(self, error)
+            return
+        forms, roots = result
+        choices = [(verbforms.label(a), verbforms.path(a)) for a in forms]
+        index = sections.dhatuIndex()
+        for base in roots:
+            item = index.get(base, {})
+            choices.append((f"{sections.dhatuLabel(item)} ({sections.GANA.get(str(item.get('gana', '')), '')}, {base})",
+                            sections.dhatuPath(base)))
+        if not choices:
             ui.message(_("Not found."))
-            showInfo(self, _("No dhatu matches {text}.").format(text=text))
+            showInfo(self, _("{text} is not a dhatu, nor one of the verb forms listed here. Passive, causative and "
+                             "desiderative forms are not in the data, and some forms with an upasarga are not found.")
+                     .format(text=text))
             return
-        if len(found) > 1:
-            index = sections.dhatuIndex()
-            choice = pickOne(self, _("{n} dhatus match. Choose one:").format(n=len(found)),
-                             [f"{sections.dhatuLabel(index[b])} ({sections.GANA.get(index[b].get('gana'), '')}, {b})"
-                              for b in found])
+        if len(choices) > 1:
+            prompt = (_("{text}: {n} answers. Choose one:") if forms else _("{n} dhatus match. Choose one:")).format(
+                text=text, n=len(choices))
+            choice = pickOne(self, prompt, [label for label, _path in choices], title=_("Go to dhatu"))
             if choice is None:
                 return
-            found = [found[choice]]
-        self.goTo(sections.dhatuPath(found[0]), inside=False)
+            choices = [choices[choice]]
+        label, path = choices[0]
+        self.goTo(path, speak=False)
+        ui.message(label)
 
     def showReferences(self):
         node = self.selected()

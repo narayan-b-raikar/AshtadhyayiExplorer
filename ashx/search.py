@@ -47,6 +47,9 @@ def everywhere(text, cancelled=None):
         if len(results) < LIMIT:
             results.append((title, path))
 
+    from . import verbforms         # here, not at the top: verbforms reads this module
+    for analysis in verbforms.analyse(text):
+        add(f"{_('Verb form')} {verbforms.label(analysis)}", verbforms.path(analysis))
     sid = dottedToSid(text)
     if sid and sid in sections.sutraIndex():
         add(f"{_('Sutra')} {sections.sutraLabel(sid)}", sections.sutraPath(sid))
