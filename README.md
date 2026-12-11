@@ -24,8 +24,12 @@ downloads only the files that changed on ashtadhyayi.com.
   lakara has its first form in its name (लट् परस्मैपदम्: भवति), so the list can be read like a summary,
   and a krdanta has its words in its name (क्त: भूतः, भूता, भूतम्). Ctrl+PageDown and Ctrl+PageUp go to
   the same table or krdanta of the next and previous dhatu.
-- Step-by-step derivations (prakriya) are not shown: ashtadhyayi.com makes them in the browser with
-  the Vidyut engine (dhatu/vidyut/vidyut_prakriya_bg_5.wasm), which needs its JavaScript.
+- The prakriya of a form, step by step (Ctrl+P on a table of forms or a krdanta): each line is the form
+  as it stands, then the number and words of the sutra that made the change; Enter goes to the sutra.
+  It is made on this computer by [Vidyut](https://github.com/ambuda-org/vidyut) (the `vidyut` Python
+  package), the engine ashtadhyayi.com runs in the browser, with the website's list of dhatus with
+  accents (dhatu/vidyut/vidyut_dhatupatha_5.tsv). Krdantas with स्य or in the passive (स्य-शतृ,
+  भावकर्म-शानच् and the like) have no prakriya yet: this version of the package cannot make them.
 - The dhatu of a verb form (Ctrl+D, and Search everywhere): type पठति, पठ्यते, पाठयति, पिपठिषति, पठितः or
   आगच्छति and get the dhatu, the kind (णिजन्तम्, कर्मणि), lakara, pada, purusha and vachana (or the krt
   suffix and gender), with a list to choose from when there is more than one answer. It knows all
@@ -53,6 +57,7 @@ Gurmukhi, Oriya or IAST (View, Script). The menus can be in English or Sanskrit 
 | Alt+Left, Alt+Right | Back, forward |
 | Ctrl+PageDown, Ctrl+PageUp | Next or previous in the same place: on Kashika, the Kashika of the next sutra |
 | Ctrl+G | Go to a sutra (1.1.1, or its first words) |
+| Ctrl+P | The prakriya of a form, step by step with the sutras (Enter on a step goes to its sutra) |
 | Ctrl+D | Go to a dhatu (भू, 01.0001, or a meaning), or find the dhatu of a verb form: पठति is पठ्, कर्तरि, लट्, परस्मैपदम्, प्रथमपुरुषः, एकवचनम्; पाठ्यते is णिजन्तम्, कर्मणि |
 | Ctrl+R | The sutras the selected text refers to |
 | Ctrl+E | Search everywhere |
@@ -73,11 +78,11 @@ Devanagari.
 
 ## Running from the source
 
-The easy way on Windows: double-click `run_from_source.cmd`. It finds Python, installs wxPython and
-accessible_output2 the first time, and opens the program. When something goes wrong it says what and waits
+The easy way on Windows: double-click `run_from_source.cmd`. It finds Python, installs wxPython,
+accessible_output2 and vidyut (the grammar engine for the prakriya) the first time, and opens the program. When something goes wrong it says what and waits
 for a key, so a screen reader can read the message.
 
-By hand: you need Python 3 and wxPython. accessible_output2 lets the program speak through NVDA, JAWS and other
+By hand: you need Python 3, wxPython and vidyut. accessible_output2 lets the program speak through NVDA, JAWS and other
 screen readers; without it the program can speak through NVDA when nvdaControllerClient64.dll is next
 to the program.
 

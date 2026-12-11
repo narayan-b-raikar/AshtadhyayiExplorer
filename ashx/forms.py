@@ -139,3 +139,50 @@ class FormDialog(wx.Dialog):
 
     def values(self):
         return {key: self.getValue(key) for key in self._controls}
+
+
+class StepsDialog(wx.Dialog):
+    """A list of steps to read one by one, such as a prakriya. Each line can lead to a place in the
+    Explorer (the sutra of the step): Enter goes there and closes the dialog. Escape closes it.
+
+    lines is [(text, path or None)]. After ShowModal, self.target is the chosen path or None."""
+
+    def __init__(self, parent, title, intro, lines, copyText=""):
+        super().__init__(parent, title=title, size=(760, 560), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
+        self.lines = lines
+        self.target = None
+        self._copyText = copyText or "\n".join(text for text, _path in lines)
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        sizer.Add(wx.StaticText(self, label=intro), 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)   # the name of the list
+        self.list = wx.ListBox(self, choices=[text for text, _path in lines], style=wx.LB_SINGLE)
+        sizer.Add(self.list, 1, wx.EXPAND | wx.ALL, 8)
+        buttons = wx.BoxSizer(wx.HORIZONTAL)
+        self._go = wx.Button(self, wx.ID_OK, label=_("&Go to the sutra"))
+        self._go.SetDefault()
+        copy = wx.Button(self, label=_("&Copy all"))
+        close = wx.Button(self, wx.ID_CANCEL, label=_("Close"))
+        for button in (self._go, copy, close):
+            buttons.Add(button, 0, wx.RIGHT, 8)
+        sizer.Add(buttons, 0, wx.ALL, 8)
+        self.SetSizer(sizer)
+        self._go.Bind(wx.EVT_BUTTON, lambda e: self.goToSelected())
+        self.list.Bind(wx.EVT_LISTBOX_DCLICK, lambda e: self.goToSelected())
+        copy.Bind(wx.EVT_BUTTON, lambda e: self.copyAll())
+        self.SetEscapeId(wx.ID_CANCEL)
+        if lines:
+            self.list.SetSelection(0)
+        self.list.SetFocus()
+        self.CentreOnParent()
+
+    def goToSelected(self):
+        index = self.list.GetSelection()
+        path = self.lines[index][1] if 0 <= index < len(self.lines) else None
+        if not path:
+            ui.message(_("This line has no sutra to go to."))
+            return
+        self.target = path
+        self.EndModal(wx.ID_OK)
+
+    def copyAll(self):
+        from .common import copyAndSay
+        copyAndSay(self._copyText)

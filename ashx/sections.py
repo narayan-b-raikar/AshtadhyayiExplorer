@@ -408,6 +408,11 @@ OLD_KRUT_FILE = "dhatu/dhatuforms_krut.txt"     # the older list of krdantas (so
 KRUT_CELLS = ("प्रातिपदिकम्", "पुंलिङ्गम्", "स्त्रीलिङ्गम्", "नपुंसकलिङ्गम्", "अव्ययम्")
 
 
+def prakriyaHint():
+    """The last line of a table of forms or a krdanta: how to see its prakriya."""
+    return "\n\n" + _("Ctrl+P: the prakriya of a form, step by step with the sutras.")
+
+
 def formsFile(prakriya, voice):
     """dhatu/dhatuforms_vidyut_nich_kartari.txt for ("nich", "tin")."""
     part = next(p for key, p, *_ in PRAKRIYAS if key == prakriya)
@@ -455,7 +460,8 @@ def _tinForms(item, forms, heading):
                 first = ", ".join(alternatives(str(value).split(";")[0]))
                 result.append(leaf(formKey(prefix, key), show(f"{title}: {first}" if first else title),
                                    detail=lambda v=value, t=title:
-                                   (show(f"{dhatuLabel(item)}\n{heading}{t}\n\n" + _formsTable(v, PURUSHA)))))
+                                   (show(f"{dhatuLabel(item)}\n{heading}{t}\n\n" + _formsTable(v, PURUSHA))
+                                    + prakriyaHint())))
     return result
 
 
@@ -493,7 +499,8 @@ def _krutForms(forms):
 def _krutItems(item, forms, heading):
     """A leaf for each suffix, its forms in the title: 'क्त: भूतः, भूता, भूतम्'."""
     return [leaf(name, show(_krutLine(name, value)), kind="krutform",
-                 detail=lambda n=name, v=value: show(f"{dhatuLabel(item)}\n{heading}\n\n" + _krutDetail(n, v)))
+                 detail=lambda n=name, v=value: show(f"{dhatuLabel(item)}\n{heading}\n\n" + _krutDetail(n, v))
+                 + prakriyaHint())
             for name, value in forms.items() if _krutLine(name, value)]
 
 
@@ -531,7 +538,8 @@ def _oldKrut(baseindex, item):
 
     def children():
         items = [leaf(name, show(line(name, value)), kind="krutform",
-                      detail=lambda n=name, v=value: show(f"{dhatuLabel(item)}\n{heading}\n\n{line(n, v)}"))
+                      detail=lambda n=name, v=value: show(f"{dhatuLabel(item)}\n{heading}\n\n{line(n, v)}")
+                      + prakriyaHint())
                  for name, value in forms().items() if alternatives(value)]
         return items or [leaf("none", _("No forms of this kind in the data."))]
 

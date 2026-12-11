@@ -19,11 +19,11 @@ if not defined PY (
     goto :error
 )
 
-echo Installing PyInstaller, wxPython and accessible_output2 when they are missing or old.
+echo Installing PyInstaller, wxPython, accessible_output2 and vidyut when they are missing or old.
 %PY% -m pip install --disable-pip-version-check -q --upgrade pyinstaller -r requirements.txt || goto :error
 
 echo Building the program. This takes a few minutes.
-%PY% -m PyInstaller --noconfirm --clean --log-level WARN --windowed --name AshtadhyayiExplorer --collect-all accessible_output2 AshtadhyayiExplorer.pyw || goto :error
+%PY% -m PyInstaller --noconfirm --clean --log-level WARN --windowed --name AshtadhyayiExplorer --collect-all accessible_output2 --collect-all vidyut AshtadhyayiExplorer.pyw || goto :error
 
 rem The NVDA controller client, when it is next to this file, goes next to the program.
 if exist nvdaControllerClient64.dll copy /y nvdaControllerClient64.dll dist\AshtadhyayiExplorer\ >nul

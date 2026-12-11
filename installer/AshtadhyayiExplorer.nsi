@@ -110,6 +110,8 @@ Section "Uninstall"
   RMDir /r "$APPDATA\AshtadhyayiExplorer\textdata"
   Delete "$INSTDIR\data\verbindex.bin"
   Delete "$APPDATA\AshtadhyayiExplorer\verbindex.bin"
+  RMDir /r "$INSTDIR\data\vidyut"
+  RMDir /r "$APPDATA\AshtadhyayiExplorer\vidyut"
   MessageBox MB_YESNO|MB_ICONQUESTION "Also remove your settings, bookmarks and study notes?" /SD IDNO IDNO keep
     RMDir /r "$INSTDIR\data"
     RMDir /r "$APPDATA\AshtadhyayiExplorer"

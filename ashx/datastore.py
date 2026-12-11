@@ -28,6 +28,8 @@ USER_AGENT = "AshtadhyayiExplorer (desktop program)"
 MANIFEST = "manifest.json"
 
 _SKIP_FOLDERS = ("audio/", "courses/", ".github/", "dhatu/vidyut/")
+# From dhatu/vidyut only the list of dhatus with their accents is kept: the step-by-step prakriya needs it.
+_DHATUPATHA = re.compile(r"dhatu/vidyut/vidyut_dhatupatha_(\d+)\.tsv")
 
 
 class DataError(OSError):
@@ -41,6 +43,9 @@ def wanted(paths):
     index). The chunks are kept when there is a word index, otherwise the combined file."""
     paths = set(paths)
     result = []
+    lists = sorted((int(m.group(1)), p) for p in paths for m in [_DHATUPATHA.fullmatch(p)] if m)
+    if lists:
+        result.append(lists[-1][1])   # the newest list of dhatus with accents
     for path in sorted(paths):
         name = path.rsplit("/", 1)[-1]
         if path.startswith(_SKIP_FOLDERS) or "/" not in path or name.startswith("."):
@@ -186,6 +191,17 @@ class Store:
     def size(self, path):
         folder = self._folderFor(path)
         return folder.files.get(path, ("", 0))[1] if folder else 0
+
+    def raw(self, path):
+        """The bytes of a data file that is not JSON (the list of dhatus with accents)."""
+        folder = self._folderFor(path)
+        if folder is None:
+            raise DataError(_("The data file {path} is not on this computer. Use File, Update the data.")
+                            .format(path=path))
+        try:
+            return folder.read(path)
+        except OSError as error:
+            raise DataError(_("The data file {path} could not be read: {err}").format(path=path, err=error)) from error
 
     def loadUncached(self, path):
         """The parsed JSON of a data file, read without keeping it (for reading a large file once)."""
