@@ -30,7 +30,7 @@ Alt+Left, Alt+Right: back and forward
 Alt+Home: the Home folder
 Ctrl+PageDown, Ctrl+PageUp: the next or previous item in the same place. On a commentary such as
 Kashika this goes to the same commentary on the next sutra; on a sutra, to the next sutra, also
-across padas.
+across padas; on a table of verb forms or a krdanta, to the same one of the next dhatu.
 Tab: between the list and the details box
 Letters: jump to the items that start with the letter
 Ctrl+I: where am I: the place, and the number of the item in the list
@@ -39,8 +39,9 @@ Ctrl+1 to Ctrl+6: the sutras, the dhatus, the noun forms, the krit suffixes, the
 Going places
 Ctrl+G: go to a sutra by number (1.1.1) or by its first words
 Ctrl+D: go to a dhatu (भू, or 01.0001, or a meaning such as "to go"), or find the dhatu of a verb form:
-पठति gives पठ्, लट्, परस्मैपदम्, प्रथमपुरुषः, एकवचनम् and opens its table of forms. A form that can come
-from more than one dhatu, or be more than one form, gives a list to choose from.
+पठति gives पठ्, कर्तरि, लट्, परस्मैपदम्, प्रथमपुरुषः, एकवचनम् and opens its table of forms. Passive,
+causative, desiderative and intensive forms (पठ्यते, पाठयति, पिपठिषति, पापठ्यते) and krdantas are found too.
+A form that can come from more than one dhatu, or be more than one form, gives a list to choose from.
 Ctrl+R: the sutras that the selected text refers to
 
 Finding
@@ -127,6 +128,8 @@ class MainFrame(wx.Frame):
         self.list.SetFocus()
         if getdata.missing():
             wx.CallAfter(lambda: getdata.check(self, self._dataDownloaded, firstRun=True))
+        else:
+            verbforms.prepare()         # the index of verb forms, in the background
 
     # ----- menus -----
 
@@ -317,10 +320,12 @@ class MainFrame(wx.Frame):
     def fullTitle(self, node):
         """The title with the item it belongs to, for a place such as a commentary: '1.1.1 ... — Kashika'."""
         if node.key in sections.PLACES and node.parent is not None:
+            names = [node.title]
             parent = node.parent
-            if parent.key == "tin" and parent.parent is not None:
+            while parent.key in sections.PLACES and parent.parent is not None:
+                names.insert(0, parent.title)       # dhatu — णिजन्तम् — कर्तरि प्रयोगः — लट् परस्मैपदम्
                 parent = parent.parent
-            return f"{parent.title} — {node.title}"
+            return " — ".join([parent.title] + names)
         return node.title
 
     # ----- moving -----
@@ -412,7 +417,8 @@ class MainFrame(wx.Frame):
         if not text or not text.strip():
             return
         text = text.strip()
-        ui.message(_("Searching..."))
+        ui.message(_("Searching...") if verbforms.ready() else
+                   _("Reading the verb forms. The first time this takes about half a minute."))
         runAsync(self, lambda: (verbforms.analyse(text), search.findDhatus(text)),
                  lambda result, error: self._dhatuFound(text, result, error))
 
@@ -429,8 +435,9 @@ class MainFrame(wx.Frame):
                             sections.dhatuPath(base)))
         if not choices:
             ui.message(_("Not found."))
-            showInfo(self, _("{text} is not a dhatu, nor one of the verb forms listed here. Passive, causative and "
-                             "desiderative forms are not in the data, and some forms with an upasarga are not found.")
+            showInfo(self, _("{text} is not a dhatu, nor one of the verb forms in the data. A form with an upasarga is "
+                             "found only with the common sandhi, and the words of a compound or a sentence are not "
+                             "split.")
                      .format(text=text))
             return
         if len(choices) > 1:
@@ -763,6 +770,7 @@ class MainFrame(wx.Frame):
 
     def _dataDownloaded(self, changed):
         if changed:
+            verbforms.prepare()
             self.rebuild()
             ui.message(self.current.title or _("Home"))
 

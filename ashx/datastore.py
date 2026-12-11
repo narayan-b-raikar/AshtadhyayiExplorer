@@ -183,6 +183,21 @@ class Store:
         folder = self._folderFor(path)
         return folder.files.get(path, ("", 0))[0] if folder else ""
 
+    def size(self, path):
+        folder = self._folderFor(path)
+        return folder.files.get(path, ("", 0))[1] if folder else 0
+
+    def loadUncached(self, path):
+        """The parsed JSON of a data file, read without keeping it (for reading a large file once)."""
+        folder = self._folderFor(path)
+        if folder is None:
+            raise DataError(_("The data file {path} is not on this computer. Use File, Update the data.")
+                            .format(path=path))
+        try:
+            return parseJson(folder.read(path), path)
+        except OSError as error:
+            raise DataError(_("The data file {path} could not be read: {err}").format(path=path, err=error)) from error
+
     def load(self, path):
         """The parsed JSON of a data file (kept in memory for the files used most recently)."""
         with self._lock:

@@ -14,13 +14,19 @@ downloads only the files that changed on ashtadhyayi.com.
   Mahabhashya, Siddhanta Kaumudi, Balamanorama, Tattvabodhini, Laghu Siddhanta Kaumudi, Vasu's English
   and more, with the vartikas and uses in literature.
 - माहेश्वरसूत्राणि and प्रत्याहाराः.
-- धातुपाठः: the dhatus by gana, with their meanings, the verb forms of all ten lakaras, the krdanta
-  forms and uses in literature.
-- The dhatu of a verb form (Ctrl+D, and Search everywhere): type पठति, अपठत्, भूत्वा or आगच्छति and get the
-  dhatu, lakara, pada, purusha and vachana (or the krt suffix), with a list to choose from when there is
-  more than one answer. It knows the active forms of the ten lakaras and the krdanta forms that
-  ashtadhyayi.com lists, about 280,000 forms, and takes off an upasarga, also with the common vowel
-  sandhi (उपागच्छत्, अभ्यगच्छत्). Passive, causative and desiderative forms are not in the data.
+- धातुपाठः: the dhatus by gana, with their meanings and uses in literature, and all their forms as
+  ashtadhyayi.com lists them. Each dhatu has the folders कर्तरि प्रयोगः (active), कर्मणि / भावे प्रयोगः
+  (passive and impersonal) and कृदन्तरूपाणि (krdantas), then the same three for णिजन्तम् (causative),
+  सन्नन्तम् (desiderative), यङन्तम् and यङ्लुगन्तम् (intensive), when the data has them. A table of a
+  lakara has its first form in its name (लट् परस्मैपदम्: भवति), so the list can be read like a summary,
+  and a krdanta has its words in its name (क्त: भूतः, भूता, भूतम्). Ctrl+PageDown and Ctrl+PageUp go to
+  the same table or krdanta of the next and previous dhatu.
+- The dhatu of a verb form (Ctrl+D, and Search everywhere): type पठति, पठ्यते, पाठयति, पिपठिषति, पठितः or
+  आगच्छति and get the dhatu, the kind (णिजन्तम्, कर्मणि), lakara, pada, purusha and vachana (or the krt
+  suffix and gender), with a list to choose from when there is more than one answer. It knows all
+  the forms above, about four million, and takes off an upasarga, also with the common vowel sandhi
+  (उपागच्छत्, अभ्यगच्छत्). The first time it reads the forms for about half a minute (in the background
+  when the program starts) and keeps an index of 30 MB in the data folder.
 - शब्दरूपाणि: about 9000 nouns with their 24 forms and dictionary meanings.
 - Krit suffixes, Ganapatha, Unadi sutras, Phit sutras, Linganushasana, Shiksha, Mahabhashya,
   Paribhashendushekhara, Vaiyakarana Bhushanasara, Paramalaghumanjusha, Vakyapadiya, Tarkasangraha.
@@ -42,7 +48,7 @@ Gurmukhi, Oriya or IAST (View, Script). The menus can be in English or Sanskrit 
 | Alt+Left, Alt+Right | Back, forward |
 | Ctrl+PageDown, Ctrl+PageUp | Next or previous in the same place: on Kashika, the Kashika of the next sutra |
 | Ctrl+G | Go to a sutra (1.1.1, or its first words) |
-| Ctrl+D | Go to a dhatu (भू, 01.0001, or a meaning), or find the dhatu of a verb form: पठति is पठ्, लट्, परस्मैपदम्, प्रथमपुरुषः, एकवचनम् |
+| Ctrl+D | Go to a dhatu (भू, 01.0001, or a meaning), or find the dhatu of a verb form: पठति is पठ्, कर्तरि, लट्, परस्मैपदम्, प्रथमपुरुषः, एकवचनम्; पाठ्यते is णिजन्तम्, कर्मणि |
 | Ctrl+R | The sutras the selected text refers to |
 | Ctrl+E | Search everywhere |
 | Ctrl+Shift+E | Search the commentaries |

@@ -120,6 +120,31 @@ def download(parent, changes, done):
     runAsync(parent, lambda: appstate.store.applyUpdates(changes, progress, lambda: state["cancel"]), finished)
 
 
+def prepareVerbForms(parent, then):
+    """Make the index of verb forms (about half a minute) with a progress window, then call then()."""
+    from . import verbforms
+    dialog = wx.ProgressDialog(_("Preparing the verb forms"),
+                               _("Reading the forms of the dhatus, so that Go to dhatu can find the dhatu of a "
+                                 "form. This takes about half a minute."),
+                               parent=parent, style=wx.PD_APP_MODAL | wx.PD_ELAPSED_TIME)
+    ui.message(_("Preparing the verb forms. This takes about half a minute."))
+    timer = wx.Timer(dialog)
+    dialog.Bind(wx.EVT_TIMER, lambda event: dialog.Pulse())
+    timer.Start(300)
+
+    def finished(_result, error):
+        if error:
+            logError(f"verb forms: {type(error).__name__}: {error}")
+        timer.Stop()
+        try:
+            dialog.Destroy()
+        except RuntimeError:
+            pass
+        then()
+
+    runAsync(parent, verbforms.index, finished)
+
+
 def runAlone():
     """--get-data: download the texts with only the progress window, then exit (used by the installer).
 
@@ -130,7 +155,10 @@ def runAlone():
 
     def done(changed):
         result["code"] = 0 if not missing() else 1
-        holder.Destroy()
+        if result["code"] == 0:
+            prepareVerbForms(holder, holder.Destroy)    # so the first start needs no half minute for it
+        else:
+            holder.Destroy()
 
     def start():
         try:

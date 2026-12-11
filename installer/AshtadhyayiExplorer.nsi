@@ -108,6 +108,8 @@ Section "Uninstall"
   ; The downloaded texts can be downloaded again, so they always go.
   RMDir /r "$INSTDIR\data\textdata"
   RMDir /r "$APPDATA\AshtadhyayiExplorer\textdata"
+  Delete "$INSTDIR\data\verbindex.bin"
+  Delete "$APPDATA\AshtadhyayiExplorer\verbindex.bin"
   MessageBox MB_YESNO|MB_ICONQUESTION "Also remove your settings, bookmarks and study notes?" /SD IDNO IDNO keep
     RMDir /r "$INSTDIR\data"
     RMDir /r "$APPDATA\AshtadhyayiExplorer"
