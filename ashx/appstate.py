@@ -30,6 +30,9 @@ DEFAULTS = {
     "speakOnOpen": True,        # say the name of a folder and its first line when it opens
     "fontSize": 12,
     "lookupHistory": [],        # the words looked up in the dictionaries, the newest first
+    "dictionaries": {},         # {name: True or False}: dictionaries turned on or off in Settings
+    "checkUpdatesAtStart": True,  # look for new texts of ashtadhyayi.com once a day, when the program starts
+    "lastUpdateCheck": "",      # the day of that look (2026-12-14)
 }
 
 

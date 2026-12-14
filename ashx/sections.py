@@ -30,8 +30,9 @@ LAKARA = (("lat", "लट्"), ("lit", "लिट्"), ("lut", "लुट्")
           ("vidhiling", "विधिलिङ्"), ("ashirling", "आशीर्लिङ्"), ("lung", "लुङ्"), ("lrung", "लृङ्"))
 PADA_OF_FORMS = (("p", "परस्मैपदम्"), ("a", "आत्मनेपदम्"))
 
-# commentaries on the sutras: (key, file, Sanskrit name, English name)
-COMMENTARIES = (
+# commentaries on the sutras: (key, file, Sanskrit name, English name). A commentary that comes to the
+# website later (a new file in sutraani keyed by sutra numbers) is added by discoverCommentaries().
+COMMENTARIES = [
     ("sutrartha", "sutraani/sutrartha.txt", "सूत्रार्थः", "Meaning in Sanskrit"),
     ("english", "sutraani/vasu_english.txt", "वसुः", "English, Vasu"),
     ("kashika", "sutraani/kashika.txt", "काशिका", "Kashika"),
@@ -47,7 +48,32 @@ COMMENTARIES = (
     ("laghukaumudi", "sutraani/laghukaumudi.txt", "लघुसिद्धान्तकौमुदी", "Laghu Siddhanta Kaumudi"),
     ("sarala", "sutraani/sarala.txt", "सरला", "Sarala"),
     ("prakriyasarvasvam", "sutraani/prakriyasarvasvam.txt", "प्रक्रियासर्वस्वम्", "Prakriyasarvasva"),
-)
+]
+_KNOWN_COMMENTARIES = len(COMMENTARIES)
+# files in sutraani that are not commentaries
+SUTRA_FILES = {"sutraani/data.txt", "sutraani/vartika.txt", "sutraani/sutra_prayogas.txt",
+               "sutraani/sutrartha_english.txt", "sutraani/vasu_english_summary.txt"}
+
+
+def discoverCommentaries():
+    """Add the commentaries that came to the website after this version of the program: a file in
+    sutraani whose keys are sutra numbers (11001). Its name is taken from the file."""
+    del COMMENTARIES[_KNOWN_COMMENTARIES:]
+    known = {path for _k, path, *_n in COMMENTARIES} | SUTRA_FILES
+    for path in store().paths():
+        if not path.startswith("sutraani/") or path in known or not path.endswith((".txt", ".json")):
+            continue
+        value = store().tryLoad(path, None)
+        data = value.get("data") if isinstance(value, dict) and isinstance(value.get("data"), dict) else value
+        if not isinstance(data, dict) or not data:
+            continue
+        keys = list(data)[:50]
+        if sum(1 for k in keys if str(k).isdigit() and len(str(k)) == 5) * 2 < len(keys):
+            continue
+        key = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+        name = str(value.get("name", "")) if isinstance(value, dict) and isinstance(value.get("name"), str) else ""
+        COMMENTARIES.append((key, path, name or key.replace("_", " "), ""))
+        PLACES.add(key)
 
 results = []        # [(title, path)] of the last search, shown in the Search results folder
 resultsTitle = ""
@@ -678,7 +704,36 @@ def _shabdaDetail(item):
     if isinstance(meanings, dict):
         for key, sanskrit, english in MEANING_NAMES:
             fields.append((section(sanskrit, english), meanings.get(key)))
+    fields.append((section("प्रक्रिया", "Derivation step by step"), _shabdaPrakriya(item)))
     return detailOf(fields)
+
+
+def _baseKey(value):
+    """01.001 and 1.1 are the same word."""
+    parts = str(value or "").split(".")
+    return ".".join(str(int(p)) if p.isdigit() else p for p in parts)
+
+
+def _shabdaPrakriya(item):
+    """The steps of the forms of a word (shabda/shabdaprakriya.txt): each step with its sutras, which
+    Ctrl+R lists."""
+    if "shabdaPrakriya" not in _index:
+        found = {}
+        for entry in records("shabda/shabdaprakriya.txt"):
+            found.setdefault(_baseKey(entry.get("baseindex")), []).append(entry)
+        _index["shabdaPrakriya"] = found
+    lines = []
+    for entry in _index["shabdaPrakriya"].get(_baseKey(item.get("zbaseindex")), []):
+        vib, vac = str(entry.get("vibhakti", "")), str(entry.get("vachan", ""))
+        where = ""
+        if vib.isdigit() and vac.isdigit() and 1 <= int(vib) <= 8 and 1 <= int(vac) <= 3:
+            where = f" ({VIBHAKTI[int(vib) - 1]}, {VACHANA[int(vac) - 1]})"
+        steps = []
+        for step in entry.get("steps") or []:
+            sutras = ", ".join(f"[[{s}]]" for s in step.get("sutras") or [])
+            steps.append(f"{step.get('step', '')}" + (f" — {sutras}" if sutras else ""))
+        lines.append(f"{entry.get('form', '')}{where}:\n" + "\n".join(steps))
+    return "\n\n".join(lines)
 
 
 def _shabdaSection():
@@ -811,10 +866,10 @@ def _verseNumber(item):
 def _mahabhashyam():
     def ahnikas():
         result = []
-        for name in ("1", "2"):
-            path = f"mahabhashyam/{name}.txt"
-            if not store().has(path):
-                continue
+        files = [p for p in store().paths() if p.startswith("mahabhashyam/") and p.endswith(".txt")]
+        stem = lambda p: p.rsplit("/", 1)[-1][:-4]
+        for path in sorted(files, key=lambda p: (not stem(p).isdigit(), int(stem(p)) if stem(p).isdigit() else 0, p)):
+            name = stem(path)            # 1.txt, 2.txt and any ahnika the website adds later
             value = store().tryLoad(path, {}) or {}
             title = f"{num(value.get('ahnika', name))} {show(value.get('ahnika_name', ''))}"
             result.append(folder(name, title, lambda p=path, n=name: [
@@ -890,7 +945,7 @@ def _vakyapadeeyam():
 
 
 def _ska():
-    return _simpleList("ska", section("स्का-सूत्रपाठः", "Sutra text ska"), "ska/data.txt",
+    return _simpleList("ska", section("सरस्वतीकण्ठाभरणम्", "Sarasvatikanthabharana"), "ska/data.txt",
                        lambda i: show(f"{num(str(i.get('p', '')) + '.' + str(i.get('n', '')))} {i.get('s', '')}"),
                        lambda i: [("", i.get("s")), (section("सङ्ख्या", "Number"),
                                                      f"{i.get('a', '')}.{i.get('p', '')}.{i.get('n', '')}")],
@@ -959,6 +1014,12 @@ def _kosha():
             result.append(_verseKosha("amara", section("अमरकोशः", "Amarakosha"), "kosha/amara.json"))
         if store().has("kosha/halayudha.json"):
             result.append(_verseKosha("halayudha", section("हलायुधकोशः", "Halayudha kosha"), "kosha/halayudha.json"))
+        if store().has("kosha/yaadavakosha.json"):
+            result.append(_verseKosha("yaadavakosha", section("वैजयन्तीकोशः", "Vaijayanti kosha of Yadavaprakasha"),
+                                      "kosha/yaadavakosha.json"))
+        from .lookup import bookFiles         # a book of verses the website adds later
+        for name, path, title in bookFiles():
+            result.append(_verseKosha(name, show(title), path))
         if store().has("kosha/akhyata_chandrika.json"):
             result.append(_akhyata())
         if store().has("kosha/upasargartha_chandrika.json"):
@@ -996,22 +1057,42 @@ def _results():
                 detail=lambda: _("{n} found.").format(n=len(results)))
 
 
+def _sutraBooks(name):
+    def make():
+        from . import sutrabooks          # here, not at the top: sutrabooks reads this module
+        return getattr(sutrabooks, name)()
+    return make
+
+
+# Home, in the order of the menu of ashtadhyayi.com: Paniniya texts, dictionaries, commentaries,
+# tools, then the other books. (data file that must be there, maker of the folder)
 SECTIONS = (
-    ("sutraani/data.txt", _sutraSection), ("shivasutra/data.txt", _shivasutra), ("pratyahara/data.txt", _pratyahara),
-    ("dhatu/data.txt", _dhatuSection), ("shabda/data2.txt", _shabdaSection), ("krut/pratyay.txt", _krut),
-    ("ganapath/data.txt", _ganapath), ("unaadi/data.txt", _unaadi), ("fit/data.txt", _fit),
-    ("linganushasanam/data.txt", _linganushasanam), ("shiksha/data.txt", _shiksha),
-    ("mahabhashyam/1.txt", _mahabhashyam), ("paribhashendushekhar/data.txt", _paribhasha),
-    ("bhushanasara/data.txt", _bhushanasara), ("paramalaghumanjoosha/data.txt", _manjoosha),
-    ("vakyapadeeyam/data.txt", _vakyapadeeyam), ("tarkasangraha/data.txt", _tarkasangraha),
-    ("ska/data.txt", _ska), ("kosha/amara.json", _kosha),
+    ("shivasutra/data.txt", _shivasutra), ("pratyahara/data.txt", _pratyahara),
+    ("sutraani/data.txt", _sutraSection), ("dhatu/data.txt", _dhatuSection), ("shabda/data2.txt", _shabdaSection),
+    ("ganapath/data.txt", _ganapath), ("unaadi/data.txt", _unaadi),
+    ("linganushasanam/data.txt", _linganushasanam), ("shiksha/data.txt", _shiksha), ("fit/data.txt", _fit),
+    ("kosha/amara.json", _kosha),
+    ("sutraani/data.txt", _sutraBooks("commentaryBooks")), ("mahabhashyam/1.txt", _mahabhashyam),
+    ("sutraani/data.txt", _sutraBooks("sutraKinds")), ("sutraani/data.txt", _sutraBooks("wordIndex")),
+    ("sutraani/data.txt", _sutraBooks("sutraOrders")),
+    ("krut/pratyay.txt", _krut),
+    ("vakyapadeeyam/data.txt", _vakyapadeeyam), ("bhushanasara/data.txt", _bhushanasara),
+    ("paramalaghumanjoosha/data.txt", _manjoosha), ("paribhashendushekhar/data.txt", _paribhasha),
+    ("ska/data.txt", _ska), ("tarkasangraha/data.txt", _tarkasangraha),
 )
 
 
 def build():
     """The top of the tree (Home)."""
+    from . import lookup, newdata
+    discoverCommentaries()
+    lookup.refresh()
+
     def top():
         result = [make() for path, make in SECTIONS if store().has(path)]
+        more = newdata.section_()             # texts the website added after this version
+        if more is not None:
+            result.append(more)
         result += [_bookmarks(), _notes()]
         if results:
             result.append(_results())

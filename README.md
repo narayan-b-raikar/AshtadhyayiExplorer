@@ -118,7 +118,7 @@ program runs from the source; `tools\fetch_data.py` brings it up to date.
 - `build_exe.bat` installs PyInstaller and builds the program folder
   `dist\AshtadhyayiExplorer\AshtadhyayiExplorer.exe` (without the texts).
 - `build_installer.cmd` runs `build_exe.bat`, then makes the installer
-  `dist\AshtadhyayiExplorer-1.0.0-setup.exe` from `installer\AshtadhyayiExplorer.nsi`. It needs
+  `dist\AshtadhyayiExplorer-1.1.0-setup.exe` from `installer\AshtadhyayiExplorer.nsi`. It needs
   [NSIS 3](https://nsis.sourceforge.io) on the computer. The version comes from `ashx\__init__.py`.
 
 The installer needs no administrator rights: it installs for the person who runs it, in

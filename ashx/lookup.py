@@ -23,22 +23,114 @@ LANGUAGES = (
     ("kn", "कन्नडम्", "Kannada"),
     ("hi", "हिन्दी", "Hindi"),
     ("en", "आङ्ग्लम्", "English"),
+    ("de", "जर्मन्", "German"),
+    ("fr", "फ्रेञ्च्", "French"),
+    ("la", "लॅटिन्", "Latin"),
+    ("", "अन्याः", "Other"),
 )
 
-# (name of the files, language of the meanings, Sanskrit name, English name)
-DICTIONARIES = (
-    ("skd", "sa", "शब्दकल्पद्रुमः", "Shabdakalpadruma"),
-    ("bharati", "sa", "भारतीकोशः", "Bharati kosha"),
-    ("skk", "kn", "शब्दार्थकौस्तुभः", "Shabdartha Kaustubha"),
-    ("aptehindi", "hi", "आप्टे", "Apte"),
-    ("abhyankar", "en", "व्याकरणकोशः (अभ्यङ्करः)", "Abhyankar, grammar terms"),
-    ("mw", "en", "मोनियर विलियम्स", "Monier-Williams"),
-    ("lan", "en", "लॅनमन्", "Lanman"),
-    ("vei", "en", "वैदिकनामानि", "Vedic Index"),
-    ("pgn", "en", "गुप्तलेखनामानि", "Names in the Gupta inscriptions"),
-    ("snp", "en", "ओषधिनामानि", "Names of plants"),
-    ("pd", "en", "पदकोशः", "pd"),
-)
+# The dictionaries ashtadhyayi.com is known to have: name of the files -> (language of the meanings,
+# Sanskrit name, English name, searched unless turned off in Settings). A dictionary that comes to the
+# website later is found by its files (kosha/name.json or kosha/name-0.json) and searched too; its name
+# is taken from the file.
+KNOWN = {
+    "skd": ("sa", "शब्दकल्पद्रुमः", "Shabdakalpadruma", True),
+    "vcp": ("sa", "वाचस्पत्यम्", "Vachaspatyam", True),
+    "bharati": ("sa", "भारतीकोशः", "Bharati kosha", True),
+    "krm": ("sa", "कृदन्तरूपमाला", "Krdantarupamala", True),
+    "armh": ("sa", "अभिधानरत्नमाला", "Abhidhanaratnamala", True),
+    "skk": ("kn", "शब्दार्थकौस्तुभः", "Shabdartha Kaustubha", True),
+    "aptehindi": ("hi", "आप्टे", "Apte, Hindi", True),
+    "abhyankar": ("en", "व्याकरणकोशः (अभ्यङ्करः)", "Abhyankar, grammar terms", True),
+    "ap90": ("en", "आप्टे", "Apte, Sanskrit-English", True),
+    "mw": ("en", "मोनियर विलियम्स", "Monier-Williams", True),
+    "shs": ("en", "शब्दसागरः", "Shabda Sagara", True),
+    "wil": ("en", "विल्सन्", "Wilson", True),
+    "md": ("en", "मॅक्डोनेल्", "Macdonell", True),
+    "cae": ("en", "कॅपेलर्", "Cappeller", True),
+    "ben": ("en", "बेन्फे", "Benfey", True),
+    "yat": ("en", "येट्स्", "Yates", True),
+    "gst": ("en", "गोल्ड्स्टुकर्", "Goldstücker", True),
+    "lan": ("en", "लॅनमन्", "Lanman", True),
+    "ae": ("en", "आप्टे (आङ्ग्ल-संस्कृतम्)", "Apte, English-Sanskrit", True),
+    "mwe": ("en", "मोनियर विलियम्स (आङ्ग्ल-संस्कृतम्)", "Monier-Williams, English-Sanskrit", True),
+    "bor": ("en", "बोरूआ (आङ्ग्ल-संस्कृतम्)", "Borooah, English-Sanskrit", True),
+    "vei": ("en", "वैदिकनामानि", "Vedic Index", True),
+    "pe": ("en", "पुराणविश्वकोशः", "Puranic Encyclopedia", True),
+    "pui": ("en", "पुराणसूची", "Purana Index", True),
+    "inm": ("en", "महाभारतनामानि", "Names in the Mahabharata", True),
+    "mci": ("en", "महाभारतसंस्कृतिसूची", "Mahabharata Cultural Index", True),
+    "bhs": ("en", "बौद्धसंस्कृतम्", "Buddhist Hybrid Sanskrit", True),
+    "ieg": ("en", "शिलालेखशब्दाः", "Indian Epigraphical Glossary", True),
+    "pgn": ("en", "गुप्तलेखनामानि", "Names in the Gupta inscriptions", True),
+    "snp": ("en", "ओषधिनामानि", "Names of plants", True),
+    "acc": ("en", "ग्रन्थसूची", "Catalogus Catalogorum", False),
+    "mw72": ("en", "मोनियर विलियम्स (१८७२)", "Monier-Williams 1872", False),
+    "pw": ("de", "बोट्लिङ्क्", "Böhtlingk", False),
+    "pwg": ("de", "पीटर्स्बर्ग्-कोशः", "Petersburg dictionary", False),
+    "ccs": ("de", "कॅपेलर्", "Cappeller, German", False),
+    "sch": ("de", "श्मिट्", "Schmidt", False),
+    "gra": ("de", "ग्रास्मन् (ऋग्वेदः)", "Grassmann, Rigveda", False),
+    "bur": ("fr", "बुर्नूफ़्", "Burnouf", False),
+    "stc": ("fr", "श्चूपाक्", "Stchoupak", False),
+    "bop": ("la", "बॉप्", "Bopp", False),
+    "pd": ("en", "पदकोशः", "pd", True),
+}
+
+# kosha files that are books read verse by verse (Amarakosha and others), not dictionaries
+BOOKS = {"amara", "halayudha", "yaadavakosha", "akhyata_chandrika", "upasargartha_chandrika"}
+
+# (name of the files, language of the meanings, Sanskrit name, English name) of the dictionaries that are
+# searched; filled by refresh() from the files on this computer and the Settings
+DICTIONARIES = []
+
+
+def available():
+    """[(name, language, Sanskrit name, English name, on)] of every dictionary on this computer."""
+    names = set()
+    for path in _store().paths():
+        if not path.startswith("kosha/") or not path.endswith(".json"):
+            continue
+        stem = path[len("kosha/"):-len(".json")]
+        base, _dash, number = stem.rpartition("-")
+        name = base if _dash and number.isdigit() else stem
+        if name not in BOOKS:
+            names.add(name)
+    chosen = (appstate.settings.option("dictionaries") if appstate.settings else None) or {}
+    result = []
+    for name in names:
+        if name in KNOWN:
+            language, sanskrit, english, on = KNOWN[name]
+        else:
+            value = _store().tryLoad(f"kosha/{name}.json", None) or _store().tryLoad(f"kosha/{name}-0.json", None)
+            if isinstance(value, dict) and isinstance(value.get("data"), list):
+                continue                        # a book of verses, shown in the Dictionaries folder
+            title = str(value.get("name", name)) if isinstance(value, dict) else name
+            language, sanskrit, english, on = "", title, "", True
+        result.append((name, language, sanskrit, english, bool(chosen.get(name, on))))
+    order = list(KNOWN)
+    return sorted(result, key=lambda d: (order.index(d[0]) if d[0] in order else len(order), d[0]))
+
+
+def refresh():
+    """Choose the dictionaries to search again (at start, after a data update, after Settings)."""
+    DICTIONARIES[:] = [(name, language, sanskrit, english)
+                       for name, language, sanskrit, english, on in available() if on]
+
+
+def bookFiles():
+    """kosha files that are verse books but not known by name (a new one on the website)."""
+    known = {"amara", "halayudha", "yaadavakosha", "akhyata_chandrika", "upasargartha_chandrika"}
+    result = []
+    for path in _store().paths():
+        if path.startswith("kosha/") and path.endswith(".json"):
+            stem = path[len("kosha/"):-len(".json")]
+            if stem in known or stem in KNOWN or "-" in stem:
+                continue
+            value = _store().tryLoad(path, None)
+            if isinstance(value, dict) and isinstance(value.get("data"), list):
+                result.append((stem, path, str(value.get("name", stem))))
+    return result
 
 
 def languageName(code):
