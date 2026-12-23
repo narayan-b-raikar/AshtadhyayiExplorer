@@ -186,3 +186,69 @@ class StepsDialog(wx.Dialog):
     def copyAll(self):
         from .common import copyAndSay
         copyAndSay(self._copyText)
+
+
+class ChecksDialog(wx.Dialog):
+    """A list of entries to tick, such as the dictionaries of a look-up. Space ticks or clears the selected
+    entry (the list is a Windows list view with check boxes, which screen readers read with its state).
+    After ShowModal, ticked() gives True or False for each entry."""
+
+    def __init__(self, parent, title, prompt, labels, checked):
+        super().__init__(parent, title=title, size=(640, 600), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
+        self._labels = list(labels)
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        sizer.Add(wx.StaticText(self, label=prompt), 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)   # the name of the list
+        self._list = None
+        self._checks = None
+        if hasattr(wx.ListCtrl, "EnableCheckBoxes"):
+            self._list = wx.ListCtrl(self, style=wx.LC_REPORT | wx.LC_SINGLE_SEL | wx.LC_NO_HEADER)
+            self._list.EnableCheckBoxes(True)
+            self._list.InsertColumn(0, title)
+            for index, (label, on) in enumerate(zip(self._labels, checked)):
+                self._list.InsertItem(index, label)
+                self._list.CheckItem(index, bool(on))
+            self._list.SetColumnWidth(0, 580)
+            if self._labels:
+                self._list.Select(0)
+                self._list.Focus(0)
+            control = self._list
+        else:                                       # older wxPython
+            self._checks = wx.CheckListBox(self, choices=self._labels)
+            for index, on in enumerate(checked):
+                self._checks.Check(index, bool(on))
+            if self._labels:
+                self._checks.SetSelection(0)
+            control = self._checks
+        sizer.Add(control, 1, wx.EXPAND | wx.ALL, 8)
+        row = wx.BoxSizer(wx.HORIZONTAL)
+        tickAll = wx.Button(self, label=_("Tick &all"))
+        clearAll = wx.Button(self, label=_("C&lear all"))
+        row.Add(tickAll, 0, wx.RIGHT, 8)
+        row.Add(clearAll, 0)
+        sizer.Add(row, 0, wx.LEFT | wx.RIGHT, 8)
+        buttons = wx.StdDialogButtonSizer()
+        ok = wx.Button(self, wx.ID_OK, label=_("OK"))
+        ok.SetDefault()
+        buttons.AddButton(ok)
+        buttons.AddButton(wx.Button(self, wx.ID_CANCEL, label=_("Cancel")))
+        buttons.Realize()
+        sizer.Add(buttons, 0, wx.ALL | wx.EXPAND, 8)
+        self.SetSizer(sizer)
+        tickAll.Bind(wx.EVT_BUTTON, lambda e: self._setAll(True))
+        clearAll.Bind(wx.EVT_BUTTON, lambda e: self._setAll(False))
+        self.SetEscapeId(wx.ID_CANCEL)
+        control.SetFocus()
+        self.CentreOnParent()
+
+    def _setAll(self, on):
+        for index in range(len(self._labels)):
+            if self._list is not None:
+                self._list.CheckItem(index, on)
+            else:
+                self._checks.Check(index, on)
+        ui.message(_("All ticked.") if on else _("All cleared."))
+
+    def ticked(self):
+        if self._list is not None:
+            return [self._list.IsItemChecked(i) for i in range(len(self._labels))]
+        return [self._checks.IsChecked(i) for i in range(len(self._labels))]

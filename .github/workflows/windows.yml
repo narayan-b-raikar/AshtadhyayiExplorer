@@ -1,0 +1,41 @@
+name: Windows check and build
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the packages
+        run: python -m pip install --disable-pip-version-check -q pyinstaller -r requirements.txt
+      - name: Compile
+        run: python -m compileall -q ashx AshtadhyayiExplorer.pyw ui.py
+      - name: Dictionary look-up
+        run: python tests/test_lookup.py
+      - name: Main window, tabs and keys
+        run: python tests/test_window.py
+      - name: Build the program
+        run: >
+          python -m PyInstaller --noconfirm --clean --log-level WARN --windowed --name AshtadhyayiExplorer
+          --collect-all accessible_output2 --collect-all vidyut AshtadhyayiExplorer.pyw
+      - name: Start the built program
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\AshtadhyayiExplorer\AshtadhyayiExplorer.exe -ArgumentList "--data", "$env:RUNNER_TEMP\ax" -PassThru
+          Start-Sleep -Seconds 15
+          if ($p.HasExited) { Write-Error "The program stopped at start (exit code $($p.ExitCode))"; exit 1 }
+          Stop-Process -Id $p.Id
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AshtadhyayiExplorer-windows
+          path: dist/AshtadhyayiExplorer
+          retention-days: 14

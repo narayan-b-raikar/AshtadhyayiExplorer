@@ -962,6 +962,9 @@ def _kosha():
             result.append(_verseKosha("amara", section("अमरकोशः", "Amarakosha"), "kosha/amara.json"))
         if store().has("kosha/halayudha.json"):
             result.append(_verseKosha("halayudha", section("हलायुधकोशः", "Halayudha kosha"), "kosha/halayudha.json"))
+        if store().has("kosha/yaadavakosha.json"):
+            result.append(_verseKosha("vaijayanti", section("वैजयन्ती", "Vaijayanti of Yadavaprakasha"),
+                                      "kosha/yaadavakosha.json"))
         if store().has("kosha/akhyata_chandrika.json"):
             result.append(_akhyata())
         if store().has("kosha/upasargartha_chandrika.json"):
