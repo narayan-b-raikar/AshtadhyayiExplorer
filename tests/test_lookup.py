@@ -59,6 +59,35 @@ check(any("English-Sanskrit" in n for n in names("Abandon")), "Abandon is found 
 check(not any("Böhtlingk" in n for n in names("धर्म")), "the German dictionaries are not used until chosen")
 check(lookup.suggestions("बर्हिर्मु")[:1] == ["बर्हिर्मुख"], "suggestions come from the Amarakosha words too")
 
+# Every kosha file of this version is known by name; a dictionary or a book of verses that the
+# website adds later is found by its file.
+lookup.refresh()
+check(len(lookup.DICTIONARIES) == len(lookup.KNOWN_DICTIONARIES), "every dictionary here is known by name")
+check(lookup.bookFiles() == [], "every book of verses here is known by name")
+
+
+class _NewFiles:
+    """The texts here, and two files the website might add later."""
+    def __init__(self, store):
+        self.store = store
+        self.added = {"kosha/newdict.json": {"name": "नूतनकोशः", "data": {"words": {"धर्म": "1"}, "text": {"1": "x"}}},
+                      "kosha/newbook.json": {"name": "नूतनग्रन्थः", "data": [{"num": "1", "text": "", "words": []}]}}
+
+    def paths(self):
+        return list(self.store.paths()) + list(self.added)
+
+    def tryLoad(self, path, default=None):
+        return self.added[path] if path in self.added else self.store.tryLoad(path, default)
+
+
+real = appstate.store
+appstate.store = _NewFiles(real)
+lookup.refresh()
+check(lookup.DICTIONARIES[-1] == ("newdict", "", "नूतनकोशः", "नूतनकोशः"), "a new dictionary file is searched too")
+check([b[0] for b in lookup.bookFiles()] == ["newbook"], "a new book of verses is shown in the Dictionaries")
+appstate.store = real
+lookup.refresh()
+
 print("Making the index of the dictionaries...")
 koshaindex.make()
 koshaindex._ready = True

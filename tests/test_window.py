@@ -16,6 +16,7 @@ from ashx import appstate, i18n  # noqa: E402
 i18n.install("en")
 appstate.init(tempfile.mkdtemp())
 appstate.settings["rememberPlace"] = False
+appstate.settings["checkUpdatesAtStart"] = False   # no look on the internet during the check
 
 import wx  # noqa: E402
 
@@ -91,6 +92,9 @@ def steps(frame):
     check(isinstance(frame.reader, textwin.TextPanel) and focus() is frame.reader._text,
           "the reading tab's text has the focus")
     check(len(wx.GetTopLevelWindows()) == 1, "no second window is opened")
+    frame._restoreFocus()                    # what coming back with Alt+Tab does
+    yield 0.2
+    check(focus() is frame.reader._text, "coming back to the program leaves the focus in the reading tab")
     if keyboardWorks[0]:
         press(wx.WXK_F6)
         yield 0.4

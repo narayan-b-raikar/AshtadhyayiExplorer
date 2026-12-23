@@ -50,6 +50,14 @@ SANSKRIT = {
     "Home": "मुखपृष्ठम्", "Details": "विवरणम्", "Items": "विषयाः", "Loading...": "आनीयते...",
     "Empty": "रिक्तम्", "Settings": "विन्यासाः", "OK": "अस्तु", "Cancel": "निरस्य", "Close": "पिधेहि",
     "Bookmark added.": "स्मृतिचिह्नं योजितम्।", "Bookmark removed.": "स्मृतिचिह्नं निष्कासितम्।",
+    "This list is empty.": "इयं सूची रिक्ता।",
+    "No item has {text}. Ctrl+Shift+F shows all.": "{text} इति कस्मिंश्चिदपि नास्ति। Ctrl+Shift+F सर्वं दर्शयति।",
+    "New texts of ashtadhyayi.com are available.": "ashtadhyayi.com इत्यस्य नूतनाः पाठाः लभ्यन्ते।",
+    "Check for new texts of ashtadhyayi.com when the program starts (once a day)":
+        "आरम्भे ashtadhyayi.com इत्यस्य नूतनपाठान् परीक्षस्व (दिने एकवारम्)",
+    "Introduction": "उपोद्घातः", "Chapter": "प्रकरणम्",
+    "Every word of the sutras (from their padaccheda), with the sutras it is in.":
+        "सूत्राणां प्रत्येकं पदम् (पदच्छेदात्), यत्र सूत्रेषु अस्ति तैः सह।",
     "Copied.": "प्रतिलिखितम्।", "Saved.": "रक्षितम्।", "Search": "अन्वेषणम्",
     "{n} items": "{n} विषयाः", "1 item": "१ विषयः", "Not found.": "न लब्धम्।",
     "Top level.": "अग्रस्तरः।", "No more history.": "इतिहासः नास्ति।",

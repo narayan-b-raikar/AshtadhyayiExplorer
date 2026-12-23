@@ -62,6 +62,13 @@ downloads only the files that changed on ashtadhyayi.com.
   Kaustubha). The German, French and Latin dictionaries are used only when
   they are chosen in View, Dictionaries to use (Alt+H in the Dictionaries tab). Alt+Down and Alt+Up
   go from one dictionary to the next.
+- Home in the order of the website's menu, with the commentaries as books, the sutras by kind, every
+  word of the sutras and the sutras in the orders of the Kaumudis and other books. Noun forms show
+  their prakriya step by step (Ctrl+R lists its sutras).
+- Texts, commentaries and dictionaries that the website adds later appear by themselves after the
+  texts are updated (under "More texts of the website" when the program does not know them). Once a
+  day at start the program looks for new texts without a word and asks only when there are some
+  (Settings can turn this off).
 - Your own bookmarks and study notes.
 
 The texts can be shown in Devanagari, Kannada, Telugu, Malayalam, Tamil, Gujarati, Bengali,
@@ -133,7 +140,7 @@ program runs from the source; `tools\fetch_data.py` brings it up to date.
 - `build_exe.bat` installs PyInstaller and builds the program folder
   `dist\AshtadhyayiExplorer\AshtadhyayiExplorer.exe` (without the texts).
 - `build_installer.cmd` runs `build_exe.bat`, then makes the installer
-  `dist\AshtadhyayiExplorer-1.0.0-setup.exe` from `installer\AshtadhyayiExplorer.nsi`. It needs
+  `dist\AshtadhyayiExplorer-1.2.0-setup.exe` from `installer\AshtadhyayiExplorer.nsi`. It needs
   [NSIS 3](https://nsis.sourceforge.io) on the computer. The version comes from `ashx\__init__.py`.
 
 The installer needs no administrator rights: it installs for the person who runs it, in

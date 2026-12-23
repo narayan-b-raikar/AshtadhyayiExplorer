@@ -60,7 +60,7 @@ class FormDialog(wx.Dialog):
     """
 
     def __init__(self, parent, title, fields, okLabel=None, validate=None, size=None):
-        multi = any(f[1] in ("multiline", "info") for f in fields)
+        multi = any(f[1] in ("multiline", "info", "checklist") for f in fields)
         super().__init__(parent, title=title, size=size or ((640, 560) if multi else (520, -1)),
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         self._controls = {}
@@ -91,6 +91,14 @@ class FormDialog(wx.Dialog):
                         ctrl.SetSelection(default if isinstance(default, int) and 0 <= default < len(choices) else 0)
                 elif kind == "combo":
                     ctrl = wx.ComboBox(self, value=default or "", choices=choices, style=wx.CB_DROPDOWN)
+                elif kind == "checklist":           # default: the indexes that are checked; Space checks
+                    ctrl = wx.CheckListBox(self, choices=choices, size=(-1, 180))
+                    for index in default or ():
+                        if 0 <= index < len(choices):
+                            ctrl.Check(index)
+                    if choices:
+                        ctrl.SetSelection(0)
+                    proportion = 1
                 else:
                     ctrl = wx.TextCtrl(self, value=default or "")
                 sizer.Add(ctrl, proportion, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
@@ -135,6 +143,8 @@ class FormDialog(wx.Dialog):
             return ctrl.GetValue()
         if kind == "choice":
             return ctrl.GetSelection()
+        if kind == "checklist":
+            return [i for i in range(ctrl.GetCount()) if ctrl.IsChecked(i)]
         return ctrl.GetValue()
 
     def values(self):

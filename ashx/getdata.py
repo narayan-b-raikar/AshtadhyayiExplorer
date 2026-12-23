@@ -30,17 +30,28 @@ def missing():
     return not appstate.store.has(ESSENTIAL)
 
 
-def check(parent, done=None, firstRun=False, ask=True):
+def check(parent, done=None, firstRun=False, ask=True, quiet=False):
     """Look for new or changed texts on GitHub, then (after asking, unless ask is False) download them.
 
-    done(changed) is called at the end; changed is True when files were downloaded."""
+    quiet: the look made by itself when the program starts; it says nothing unless there is something
+    new, and then asks. done(changed) is called at the end; changed is True when files were downloaded."""
     finish = done or (lambda changed: None)
     waiting = _("Looking for the texts on GitHub...") if firstRun else _("Checking for data updates...")
-    ui.message(waiting)
+    if not quiet:
+        ui.message(waiting)
     if isinstance(parent, wx.Frame) and parent.GetStatusBar():
         parent.SetStatusText(waiting)
 
     def checked(result, error):
+        if isinstance(parent, wx.Frame) and parent.GetStatusBar():
+            parent.SetStatusText("")
+        if quiet and (error or not result):
+            if error:
+                logError(f"Update check at start: {error}")
+            finish(False)
+            return
+        if quiet:
+            ui.message(_("New texts of ashtadhyayi.com are available."))
         if error:
             if firstRun:
                 error = _("The texts could not be downloaded: {err}\n\nCheck the internet connection. The program "
@@ -59,14 +70,34 @@ def check(parent, done=None, firstRun=False, ask=True):
             question = _("The texts of ashtadhyayi.com are not on this computer yet: {n} files, {mb:.0f} MB. "
                          "Download them now?").format(n=len(result), mb=size)
         else:
-            question = _("{n} data files are new or changed ({mb:.1f} MB). Download them now?").format(
-                n=len(result), mb=size)
+            question = _("{n} data files are new or changed ({mb:.1f} MB):\n{names}\n\nDownload them now?").format(
+                n=len(result), mb=size, names=describe(result))
         if ask and not confirm(parent, question):
             finish(False)
             return
         download(parent, result, finish)
 
     runAsync(parent, lambda: appstate.store.changes(remoteFiles()), checked)
+
+
+def describe(changes):
+    """Which texts the changes are in, so the question says what is new: "sutraani (3 files, changed),
+    newtext (1 file, new)"."""
+    groups = {}
+    for path, _blob, _size in changes:
+        name = path.split("/", 1)[0]
+        new = not appstate.store.has(path)
+        entry = groups.setdefault(name, [0, 0])
+        entry[0 if new else 1] += 1
+    lines = []
+    for name, (new, changed) in sorted(groups.items()):
+        parts = []
+        if new:
+            parts.append(_("{n} new").format(n=new))
+        if changed:
+            parts.append(_("{n} changed").format(n=changed))
+        lines.append(f"{name}: {', '.join(parts)}")
+    return "\n".join(lines)
 
 
 def download(parent, changes, done):
