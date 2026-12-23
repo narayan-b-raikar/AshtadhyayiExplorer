@@ -158,6 +158,11 @@ class MainFrame(wx.Frame):
         self.list.Bind(wx.EVT_LISTBOX_DCLICK, lambda e: self.openSelected())
         self.Bind(wx.EVT_CHAR_HOOK, self._onKey)
         self.Bind(wx.EVT_CLOSE, self.onClose)
+        # Coming back from another program (Alt+Tab) puts the focus where it was: the list, the details
+        # or a place in a tab.
+        self._lastFocus = self.list
+        self.Bind(wx.EVT_CHILD_FOCUS, self._onChildFocus)
+        self.Bind(wx.EVT_ACTIVATE, self._onActivate)
 
         self.Centre()
         self.Show()
@@ -172,6 +177,44 @@ class MainFrame(wx.Frame):
         else:
             verbforms.prepare()         # the index of verb forms, in the background
             koshaindex.prepare()        # then the index of the dictionaries
+            self._updateTimer = wx.CallLater(4000, self._checkAtStart)
+
+    def _onActivate(self, event):
+        event.Skip()
+        if event.GetActive() and self.IsEnabled():
+            wx.CallAfter(self._restoreFocus)
+
+    def _onChildFocus(self, event):
+        event.Skip()
+        window = event.GetWindow()
+        if window is not None and window is not self:
+            self._lastFocus = window
+
+    def _restoreFocus(self):
+        """Only when the focus is nowhere in this window (Windows can leave it on the frame itself)."""
+        try:
+            if not self.IsActive():
+                return
+            focus = wx.Window.FindFocus()
+            if focus is not None and focus is not self and focus.GetTopLevelParent() is self:
+                return
+            target = self._lastFocus
+            if target is None or not target or target.GetTopLevelParent() is not self or not target.IsShownOnScreen():
+                target = self.list
+            target.SetFocus()
+        except RuntimeError:
+            pass
+
+    def _checkAtStart(self):
+        """Once a day, when the program starts: look for new or changed texts of ashtadhyayi.com without
+        a word, and ask only when there are some (Settings, Check for new texts when the program starts)."""
+        import datetime
+        settings = appstate.settings
+        today = datetime.date.today().isoformat()
+        if not settings.option("checkUpdatesAtStart") or settings.option("lastUpdateCheck") == today:
+            return
+        settings.set("lastUpdateCheck", today)
+        getdata.check(self, self._dataDownloaded, quiet=True)
 
     # ----- menus -----
 
@@ -449,6 +492,13 @@ class MainFrame(wx.Frame):
             return self.items[index]
         return None
 
+    def sayEmpty(self):
+        """A command on an empty list says why nothing happened."""
+        if self.filterText:
+            ui.message(_("No item has {text}. Ctrl+Shift+F shows all.").format(text=self.filterText))
+        else:
+            ui.message(_("This list is empty."))
+
     def openFolder(self, node, select=None, record=True, speak=True):
         """Show the children of node in the list; select is the key of the child to select.
 
@@ -556,6 +606,7 @@ class MainFrame(wx.Frame):
     def openSelected(self):
         node = self.selected()
         if node is None:
+            self.sayEmpty()
             return
         if node.target:
             self.goTo(node.target)
@@ -744,6 +795,7 @@ class MainFrame(wx.Frame):
     def showReferences(self):
         node = self.selected()
         if node is None:
+            self.sayEmpty()
             return
         refs = search.references(self.detailText(node))
         if not refs:
@@ -867,14 +919,19 @@ class MainFrame(wx.Frame):
 
     def toggleBookmark(self):
         node = self.selected() or self.current
-        if node.target or node.parent is None:
+        path, title = node.path, None
+        if node.target:              # a link (a bookmark, a note, a sutra in a list): its own place
+            found, exact = resolve(self.root, node.target)
+            path = node.target
+            title = self.fullTitle(found) if exact else node.title
+        if node.parent is None or not path:
             ui.message(_("This item cannot be bookmarked."))
             return
-        if appstate.userdata.isBookmarked(node.path):
-            appstate.userdata.removeBookmark(node.path)
+        if appstate.userdata.isBookmarked(path):
+            appstate.userdata.removeBookmark(path)
             ui.message(_("Bookmark removed."))
         else:
-            appstate.userdata.addBookmark(node.path, self.fullTitle(node))
+            appstate.userdata.addBookmark(path, title or self.fullTitle(node))
             ui.message(_("Bookmark added."))
         self._resetOwn("bookmarks")
 
@@ -923,6 +980,7 @@ class MainFrame(wx.Frame):
     def openReader(self):
         node = self.selected()
         if node is None:
+            self.sayEmpty()
             return
         if node.target:
             found, exact = resolve(self.root, node.target)
@@ -952,7 +1010,9 @@ class MainFrame(wx.Frame):
             pane.copyAll()                   # in a tab: its whole text
             return
         node = self.selected()
-        if node is not None:
+        if node is None:
+            self.sayEmpty()
+        else:
             copyAndSay(self.detailText(node))
 
     def copyName(self):
@@ -1002,7 +1062,6 @@ class MainFrame(wx.Frame):
         languages = [name for _code, name in i18n.LANGUAGES]
         languageIndex = next((i for i, (c, _n) in enumerate(i18n.LANGUAGES) if c == settings.option("language")), 0)
         scriptIndex = next((i for i, (c, _n) in enumerate(SCRIPTS) if c == settings.option("script")), 0)
-
         def validate(values):
             size = str(values["fontSize"]).strip()
             if not size.isdigit() or not 8 <= int(size) <= 40:
@@ -1014,6 +1073,8 @@ class MainFrame(wx.Frame):
                   ("westernDigits", "check", _("Write numbers in Western digits (0-9)"), settings.option("westernDigits")),
                   ("rememberPlace", "check", _("Open where I left off"), settings.option("rememberPlace")),
                   ("speakOnOpen", "check", _("Speak the name of a folder when it opens"), settings.option("speakOnOpen")),
+                  ("checkUpdatesAtStart", "check", _("Check for new texts of ashtadhyayi.com when the program starts "
+                                                     "(once a day)"), settings.option("checkUpdatesAtStart")),
                   ("fontSize", "text", _("Font size"), str(settings.option("fontSize")))]
         with FormDialog(self, _("Settings"), fields, validate=validate) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
@@ -1023,7 +1084,7 @@ class MainFrame(wx.Frame):
         changedLanguage = language != settings.option("language")
         settings["language"] = language
         settings["script"] = SCRIPTS[values["script"]][0]
-        for key in ("westernDigits", "rememberPlace", "speakOnOpen"):
+        for key in ("westernDigits", "rememberPlace", "speakOnOpen", "checkUpdatesAtStart"):
             settings[key] = bool(values[key])
         settings["fontSize"] = int(str(values["fontSize"]).strip())
         settings.save()
@@ -1072,6 +1133,7 @@ class MainFrame(wx.Frame):
 
     def _dataDownloaded(self, changed):
         if changed:
+            lookup.refresh()            # a dictionary the website added is searched and indexed too
             verbforms.prepare()
             koshaindex.prepare()
             self.rebuild()
@@ -1097,6 +1159,9 @@ class MainFrame(wx.Frame):
             logError("Could not save the place", withTrace=True)
         ui.sink = None
         self.closing = True
+        timer = getattr(self, "_updateTimer", None)
+        if timer is not None and timer.IsRunning():
+            timer.Stop()
         for name in ("dhatuWindow", "dictionaryWindow"):
             window = getattr(self, name, None)
             if window is not None:

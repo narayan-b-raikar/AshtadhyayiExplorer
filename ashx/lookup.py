@@ -33,16 +33,17 @@ LANGUAGES = (
     ("de", "जर्मन्", "German"),
     ("fr", "फ्रेञ्च्", "French"),
     ("la", "लॅटिन्", "Latin"),
+    ("", "अन्याः", "Other"),
 )
 
 # The languages whose dictionaries are not used until they are chosen (View, Dictionaries to use).
 OFF_BY_DEFAULT = ("de", "fr", "la")
 
-# (name of the files, language of the meanings, Sanskrit name, English name)
-# Within a language the meanings are shown in this order. The Sanskrit ones: Shabdakalpadruma,
+# (name of the files, language of the meanings, Sanskrit name, English name) of the dictionaries
+# ashtadhyayi.com is known to have. Within a language the meanings are shown in this order. The Sanskrit ones: Shabdakalpadruma,
 # Vachaspatyam and Bharati kosha first, then the koshas (Amarakosha, Halayudha, Vaijayanti,
 # Abhidhanaratnamala), then Kridantarupamala. Hindi: Apte first, then any other Hindi dictionary.
-DICTIONARIES = (
+KNOWN_DICTIONARIES = (
     ("skd", "sa", "शब्दकल्पद्रुमः", "Shabdakalpadruma"),
     ("vcp", "sa", "वाचस्पत्यम्", "Vachaspatyam"),
     ("bharati", "sa", "भारतीकोशः", "Bharati kosha"),
@@ -89,6 +90,13 @@ DICTIONARIES = (
     ("bop", "la", "बॉप्", "Bopp"),
 )
 
+# The dictionaries searched: the known ones, and a dictionary that comes to the website later, found by
+# its files (kosha/name.json or kosha/name-0.json) with the name taken from the file (refresh()).
+DICTIONARIES = list(KNOWN_DICTIONARIES)
+
+# kosha files that are books read verse by verse, or that are not dictionaries to search
+BOOKS = {"akhyata_chandrika", "upasargartha_chandrika"}
+
 # The dictionaries written as verses (नामलिङ्गानुशासनम्): each verse lists its words with their gender,
 # meaning and synonyms. A word is found in them with the verse it is in.
 VERSE_KOSHAS = ("amara", "halayudha", "yaadavakosha")
@@ -129,6 +137,54 @@ def lingaName(code):
         if _LINGA_NAMES[short] not in names:
             names.append(_LINGA_NAMES[short])
     return ", ".join(names)
+
+
+def _koshaNames():
+    """The names of the kosha files on this computer: skd for kosha/skd-0.json and kosha/skd-1.json."""
+    names = set()
+    for path in _store().paths():
+        if not path.startswith("kosha/") or not path.endswith(".json"):
+            continue
+        stem = path[len("kosha/"):-len(".json")]
+        base, dash, number = stem.rpartition("-")
+        names.add(base if dash and number.isdigit() else stem)
+    return names
+
+
+def _isVerseBook(value):
+    return isinstance(value, dict) and isinstance(value.get("data"), list)
+
+
+def refresh():
+    """Add the dictionaries that came to the website after this version of the program (at start and
+    after an update of the texts). They are searched like the others, after the known ones."""
+    known = {name for name, *_rest in KNOWN_DICTIONARIES} | set(VERSE_KOSHAS) | BOOKS
+    found = []
+    if _store() is not None:
+        for name in sorted(_koshaNames() - known):
+            value = _store().tryLoad(f"kosha/{name}.json", None) or _store().tryLoad(f"kosha/{name}-0.json", None)
+            if _isVerseBook(value):
+                continue                    # a book of verses: shown in the Dictionaries folder (bookFiles)
+            title = value.get("name") if isinstance(value, dict) and isinstance(value.get("name"), str) else ""
+            found.append((name, "", title or name, title or name))
+    DICTIONARIES[:] = list(KNOWN_DICTIONARIES) + found
+
+
+def bookFiles():
+    """[(name, path, title)] of the books of verses in kosha that this version of the program does not
+    know by name (one the website adds later)."""
+    known = {name for name, *_rest in KNOWN_DICTIONARIES} | set(VERSE_KOSHAS) | BOOKS
+    result = []
+    for path in _store().paths():
+        if not path.startswith("kosha/") or not path.endswith(".json"):
+            continue
+        stem = path[len("kosha/"):-len(".json")]
+        if stem in known or "-" in stem:
+            continue
+        value = _store().tryLoad(path, None)
+        if _isVerseBook(value):
+            result.append((stem, path, str(value.get("name", stem))))
+    return result
 
 
 def languageName(code):
