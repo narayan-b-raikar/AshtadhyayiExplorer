@@ -904,7 +904,10 @@ def _verseKosha(key, title, path):
         lines = []
         for word in item.get("words") or []:
             if isinstance(word, dict):
-                line = f"{word.get('word', '')} ({LINGA.get(word.get('linga'), '')}) {word.get('artha', '')}".strip()
+                from .lookup import lingaName
+                linga = lingaName(word.get("linga"))
+                meaning = str(word.get("artha") or "").replace("_", " ")
+                line = f"{word.get('word', '')}{f' ({linga})' if linga else ''} {meaning}".strip()
                 synonyms = ", ".join(word.get("synonyms") or [])
                 lines.append(f"{line}: {synonyms}" if synonyms else line)
         return "\n".join(lines)
@@ -959,6 +962,9 @@ def _kosha():
             result.append(_verseKosha("amara", section("अमरकोशः", "Amarakosha"), "kosha/amara.json"))
         if store().has("kosha/halayudha.json"):
             result.append(_verseKosha("halayudha", section("हलायुधकोशः", "Halayudha kosha"), "kosha/halayudha.json"))
+        if store().has("kosha/yaadavakosha.json"):
+            result.append(_verseKosha("vaijayanti", section("वैजयन्ती", "Vaijayanti of Yadavaprakasha"),
+                                      "kosha/yaadavakosha.json"))
         if store().has("kosha/akhyata_chandrika.json"):
             result.append(_akhyata())
         if store().has("kosha/upasargartha_chandrika.json"):

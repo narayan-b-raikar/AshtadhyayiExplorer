@@ -4,6 +4,11 @@ An accessible desktop program for reading the texts of [ashtadhyayi.com](https:/
 screen reader such as NVDA. It works like Windows Explorer: every text is a folder, every sutra, dhatu
 or word is an item, and the details of the selected item are shown beside the list.
 
+Everything opens in this one window, as in Notebook Library: the reading tab, the Dhatu search, the
+Dictionaries and the keys open as tabs beside the Explorer list, so Alt+Tab lists the program once.
+F6 moves between the list and the open tab, Ctrl+Tab and Ctrl+Shift+Tab go to the next and previous
+tab, and Ctrl+W closes a tab (Escape closes a reading tab too).
+
 All the text data comes with the program, so it works without internet. File, Check for data updates
 downloads only the files that changed on ashtadhyayi.com.
 
@@ -30,26 +35,33 @@ downloads only the files that changed on ashtadhyayi.com.
   package), the engine ashtadhyayi.com runs in the browser, with the website's list of dhatus with
   accents (dhatu/vidyut/vidyut_dhatupatha_5.tsv). Krdantas with स्य or in the passive (स्य-शतृ,
   भावकर्म-शानच् and the like) have no prakriya yet: this version of the package cannot make them.
-- The Dhatu search window (Ctrl+D, and Search everywhere): type a dhatu (भू, 01.0001, a meaning) or a
+- The Dhatu search tab (Ctrl+D, and Search everywhere): type a dhatu (भू, 01.0001, a meaning) or a
   form such as पठति, पठ्यते, पाठयति, पिपठिषति, पठितः or आगच्छति and get the dhatu, the kind (णिजन्तम्,
-  कर्मणि), lakara, pada, purusha and vachana (or the krt suffix and gender). The window has, in Tab order,
-  the search box, the results (one per line) and the details of the selected result: its मुख्यरूपाणि
-  (main forms) first, then the table the form is in. Enter opens the main forms of the dhatu in the
+  कर्मणि), lakara, pada, purusha and vachana (or the krt suffix and gender). The tab has, in Tab order,
+  the results (one per line), the details of the selected result: its मुख्यरूपाणि (main forms) first,
+  then the table the form is in, and then the search box for the next search. Enter opens the main forms of the dhatu in the
   Explorer; Alt+T opens the table of the form, Ctrl+P its prakriya. It knows all
   the forms above, about four million, and takes off an upasarga, also with the common vowel sandhi
   (उपागच्छत्, अभ्यगच्छत्). The first time it reads the forms for about half a minute (in the background
   when the program starts, or while the installer gets the data) and keeps an index of 30 MB in the
-  data folder; the window shows how far it is and searches again when it is ready.
+  data folder; the tab shows how far it is and searches again when it is ready.
 - शब्दरूपाणि: about 9000 nouns with their 24 forms and dictionary meanings.
 - Krit suffixes, Ganapatha, Unadi sutras, Phit sutras, Linganushasana, Shiksha, Mahabhashya,
   Paribhashendushekhara, Vaiyakarana Bhushanasara, Paramalaghumanjusha, Vakyapadiya, Tarkasangraha.
-- कोशाः: Amarakosha, Halayudha, Akhyata Chandrika, Upasargartha Chandrika, and the Dictionaries window
-  (Ctrl+K) that looks a word up in all the dictionaries at once: the search box, then a line for each
-  dictionary that has the word, then its entries. A word that is not found gives the words that start
-  like it. The dictionaries are put into an index of about 120 MB in the data folder once (about 20
-  seconds, in the background); after that a look-up is instant. The meanings come by language: Sanskrit first (Shabdakalpadruma,
-  Bharati kosha), then Kannada (Shabdartha Kaustubha), Hindi (Apte) and English (Abhyankar,
-  Monier-Williams, Lanman and others). Alt+Down and Alt+Up go from one dictionary to the next.
+- कोशाः: Amarakosha, Halayudha, Vaijayanti, Akhyata Chandrika, Upasargartha Chandrika, and the
+  Dictionaries tab (Ctrl+K) that looks a word up in all the dictionaries at once: a line for each
+  dictionary that has the word, its entries, and then the search box, so after reading the entries
+  Tab goes to the box for the next word. A word in the Amarakosha, Halayudha or Vaijayanti comes with
+  its gender, meaning, synonyms and verse (अमर (पुंलिङ्गम्): देवः, its पर्यायाः, and 1.1.7 with the
+  verse). A word that is not found gives the words that start like it. The dictionaries are put into
+  an index of about 250 MB in the data folder once (about 40 seconds, in the background); after that a
+  look-up is instant. The meanings come in this order: Shabdakalpadruma, Vachaspatyam and Bharati
+  kosha first, then the koshas (Amarakosha, Halayudha, Vaijayanti, Abhidhanaratnamala), then
+  Kridantarupamala, then Hindi (Apte first, then any other Hindi dictionary), then English (Abhyankar,
+  Apte, Monier-Williams, Macdonell, Wilson and others) and English to Sanskrit, then Kannada (Shabdartha
+  Kaustubha). The German, French and Latin dictionaries are used only when
+  they are chosen in View, Dictionaries to use (Alt+H in the Dictionaries tab). Alt+Down and Alt+Up
+  go from one dictionary to the next.
 - Your own bookmarks and study notes.
 
 The texts can be shown in Devanagari, Kannada, Telugu, Malayalam, Tamil, Gujarati, Bengali,
@@ -59,25 +71,28 @@ Gurmukhi, Oriya or IAST (View, Script). The menus can be in English or Sanskrit 
 
 | Key | What it does |
 | --- | --- |
-| Enter | Open a folder, or read the item in the reading window |
+| F6 | Between the Explorer list and the open tab |
+| Ctrl+Tab, Ctrl+Shift+Tab | The next or previous tab |
+| Ctrl+W | Close the tab (the Dhatu search and the Dictionaries keep their results for the next Ctrl+D or Ctrl+K) |
+| Enter | Open a folder, or read the item in the reading tab |
 | Backspace | Up one level |
 | Alt+Left, Alt+Right | Back, forward |
 | Ctrl+PageDown, Ctrl+PageUp | Next or previous in the same place: on Kashika, the Kashika of the next sutra |
 | Ctrl+G | Go to a sutra (1.1.1, or its first words) |
 | Ctrl+P | The prakriya of a form, step by step with the sutras (Enter on a step goes to its sutra) |
-| Ctrl+D | The Dhatu search window: a dhatu (भू, 01.0001, or a meaning), or the dhatu of a verb form: पठति is पठ्, कर्तरि, लट्, परस्मैपदम्, प्रथमपुरुषः, एकवचनम्. Enter opens its मुख्यरूपाणि |
+| Ctrl+D | The Dhatu search tab: a dhatu (भू, 01.0001, or a meaning), or the dhatu of a verb form: पठति is पठ्, कर्तरि, लट्, परस्मैपदम्, प्रथमपुरुषः, एकवचनम्. Enter opens its मुख्यरूपाणि |
 | Ctrl+R | The sutras the selected text refers to |
 | Ctrl+E | Search everywhere |
 | Ctrl+Shift+E | Search the commentaries |
-| Ctrl+K | The Dictionaries window; in the details box and the reading window, it looks up the word at the cursor |
-| Alt+S, Alt+R, Alt+D | In the Dhatu search and Dictionaries windows: the search box, the results, the details. Escape hides the window and keeps its results |
-| Alt+Down, Alt+Up | In the meanings of a word: the next or previous dictionary |
+| Ctrl+K | The Dictionaries tab; in the details box and the reading tab, it looks up the word at the cursor |
+| Alt+S, Alt+R, Alt+D | In the Dhatu search and Dictionaries tabs: the search box, the results, the details. Escape goes back where you came from and keeps the results |
+| Alt+Down, Alt+Up | In the details of a search: the next or previous result (in the Dictionaries, the next dictionary) |
 | Ctrl+I | Where am I: the place and the number of the item |
 | Ctrl+1 to Ctrl+6 | Sutras, dhatus, noun forms, krit suffixes, ganapatha, dictionaries |
 | Ctrl+F, Ctrl+Shift+F | Filter the list, show all again |
 | Ctrl+B, Ctrl+Shift+B | Add or remove a bookmark, show the bookmarks |
 | Ctrl+N, Ctrl+Shift+N | Write a note, show the notes |
-| F4 | Reading window (Alt+Down and Alt+Up read on, Ctrl+F finds, Escape closes) |
+| F4 | Reading tab (Alt+Down and Alt+Up read on, Ctrl+F finds, Escape closes; the Applications key shows its commands) |
 | Ctrl+C, Ctrl+Shift+C | Copy the name, copy the whole text |
 | F1 | All the keys |
 
@@ -129,15 +144,19 @@ before it removes the settings, bookmarks and notes.
 ## The code
 
 - `AshtadhyayiExplorer.pyw`: starts the program.
-- `ashx/mainwin.py`: the Explorer window and its menus.
+- `ashx/mainwin.py`: the main window: the Explorer, the tabs and the menus.
+- `ashx/searchwin.py`: the Dhatu search and Dictionaries tabs.
 - `ashx/sections.py`: the tree of folders made from the data files.
 - `ashx/search.py`, `ashx/lookup.py`: searching and the dictionaries.
-- `ashx/textwin.py`: the reading window. `ashx/forms.py`: accessible dialogs.
+- `ashx/textwin.py`: the reading tab. `ashx/forms.py`: accessible dialogs.
 - `ashx/datastore.py`: the data files and their updates. `ashx/getdata.py`: downloading the texts (first
   start, installer, updates). `ashx/appstate.py`: settings, bookmarks, notes.
 - `installer/AshtadhyayiExplorer.nsi`: the NSIS installer.
 - `ashx/markup.py`, `ashx/translit.py`, `ashx/i18n.py`: the text markup, scripts and menu language.
 - `ui.py`: speech through the screen reader.
+- `tests/`: `test_lookup.py` checks the dictionaries, `test_window.py` the window, its tabs and keys
+  (with wxPython). GitHub Actions runs both on Windows and builds the program
+  (`.github/workflows/windows.yml`); the built program is kept with the run for 14 days.
 
 ## License
 

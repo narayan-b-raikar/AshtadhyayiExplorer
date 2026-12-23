@@ -1,13 +1,15 @@
 # Ashtadhyayi Explorer, an accessible desktop explorer for the texts of ashtadhyayi.com.
 # License: GNU General Public License v3 (GPL-3.0)
 
-"""The reading window: a read-only text with Find (Ctrl+F, F3), Go to line (Ctrl+L), Save as (Ctrl+S).
+"""The reading tab: a read-only text with Find (Ctrl+F, F3), Go to line (Ctrl+L), Save as (Ctrl+S).
 
+It is a tab of the main window beside the Explorer list (F6 goes between them), not a window of its own.
 Alt+Down and Alt+Up (or Ctrl+PageDown and Ctrl+PageUp) show the next or previous item of the
-Explorer list in the same window, so a commentary can be read sutra after sutra.
+Explorer list in the same tab, so a commentary can be read sutra after sutra.
 A text with headings (the dictionaries of a look-up) moves among them with Alt+Down and Alt+Up.
 Ctrl+K looks up the selected word, or the word at the cursor, in the dictionaries.
-Escape or Ctrl+W closes it and returns to the Explorer.
+The Applications key (or Shift+F10) shows these commands in a menu.
+Escape or Ctrl+W closes the tab and returns to the Explorer list.
 """
 
 import unicodedata
@@ -67,69 +69,132 @@ def wordOf(ctrl):
     return wordAt(value, toIndex(value, ctrl.GetInsertionPoint()))
 
 
-class TextFrame(wx.Frame):
-    def __init__(self, parent, title, text, step=None, fontSize=12, marks=None, lookUp=None):
-        """step(direction) -> (title, text) or None: the next (+1) or previous (-1) item.
-        marks: where the headings of the text start (indexes in text); Alt+Down and Alt+Up move among them.
-        lookUp(word): looks a word up in the dictionaries (Ctrl+K)."""
-        super().__init__(parent, title=title, size=(950, 700))
+class TextPanel(wx.Panel):
+    """A text to read, shown as a tab of the main window.
+
+    host: the main window (closeTab, focusExplorer, cycleTab, setTabTitle).
+    step(direction) -> (title, text) or None: the next (+1) or previous (-1) item.
+    marks: where the headings of the text start (indexes in text); Alt+Down and Alt+Up move among them.
+    lookUp(word): looks a word up in the dictionaries (Ctrl+K)."""
+
+    keep = False                    # closing the tab destroys it
+
+    def __init__(self, parent, host, title, text, step=None, fontSize=12, marks=None, lookUp=None):
+        super().__init__(parent)
+        self.host = host
+        self.title = title
         self._findText = ""
         self._step = step
         self._marks = list(marks or [])
         self._lookUp = lookUp
-        panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
-        self._label = wx.StaticText(panel, label=title)
+        self._label = wx.StaticText(self, label=title)        # the name of the text box for the screen reader
         sizer.Add(self._label, 0, wx.ALL, 6)
-        self._text = wx.TextCtrl(panel, value=text, style=wx.TE_MULTILINE | wx.TE_RICH2 | wx.TE_READONLY)
+        self._text = wx.TextCtrl(self, value=text, style=wx.TE_MULTILINE | wx.TE_RICH2 | wx.TE_READONLY)
         font = self._text.GetFont()
         font.SetPointSize(max(8, int(fontSize)))
         self._text.SetFont(font)
         sizer.Add(self._text, 1, wx.EXPAND | wx.ALL, 6)
-        panel.SetSizer(sizer)
-        bar = wx.MenuBar()
-        self._menu(bar, _("&File"), [(_("Save as text file...\tCtrl+S"), self._saveAs), None,
-                                     (_("&Close\tCtrl+W"), self.Close)])
-        self._menu(bar, _("&Edit"), [(_("Copy all\tCtrl+Shift+C"), lambda: copyAndSay(self._text.GetValue())), None,
-                                     (_("Find...\tCtrl+F"), self.findText), (_("Find next\tF3"), self.findNext),
-                                     (_("Find previous\tShift+F3"), lambda: self.findNext(-1)),
-                                     (_("Go to line...\tCtrl+L"), self.goToLine)]
-                   + ([None, (_("Look up the word in the dictionaries\tCtrl+K"), self.lookUpWord)] if lookUp else []))
-        if step:
-            self._menu(bar, _("&Go"), [(_("Next item\tAlt+Down"), lambda: self.move(1)),
-                                       (_("Previous item\tAlt+Up"), lambda: self.move(-1))])
-        elif self._marks:
-            self._menu(bar, _("&Go"), [(_("Next dictionary\tAlt+Down"), lambda: self.moveToMark(1)),
-                                       (_("Previous dictionary\tAlt+Up"), lambda: self.moveToMark(-1))])
-        self.SetMenuBar(bar)
+        self.SetSizer(sizer)
         self.Bind(wx.EVT_CHAR_HOOK, self._onKey)
-        self.CreateStatusBar()
-        self.Show()
-        self._text.SetFocus()
+        self._text.Bind(wx.EVT_CONTEXT_MENU, lambda e: self.showMenu())
         self._text.SetInsertionPoint(0)
 
-    def _menu(self, bar, title, items):
+    # ----- for the main window -----
+
+    def restoreFocus(self):
+        self._text.SetFocus()
+
+    def contains(self, window):
+        while window is not None:
+            if window is self:
+                return True
+            window = window.GetParent()
+        return False
+
+    def commands(self):
+        """(label with its key, handler) of the reading tab, for its menu."""
+        items = [(_("Find...\tCtrl+F"), self.findText), (_("Find next\tF3"), self.findNext),
+                 (_("Find previous\tShift+F3"), lambda: self.findNext(-1)),
+                 (_("Go to line...\tCtrl+L"), self.goToLine), None,
+                 (_("Copy all\tCtrl+Shift+C"), self.copyAll), (_("Save as text file...\tCtrl+S"), self._saveAs)]
+        if self._lookUp:
+            items += [None, (_("Look up the word in the dictionaries\tCtrl+K"), self.lookUpWord)]
+        if self._step:
+            items += [None, (_("Next item\tAlt+Down"), lambda: self.move(1)),
+                      (_("Previous item\tAlt+Up"), lambda: self.move(-1))]
+        elif self._marks:
+            items += [None, (_("Next dictionary\tAlt+Down"), lambda: self.moveToMark(1)),
+                      (_("Previous dictionary\tAlt+Up"), lambda: self.moveToMark(-1))]
+        items += [None, (_("Close the tab\tCtrl+W"), self.close)]
+        return items
+
+    def showMenu(self):
         menu = wx.Menu()
-        for entry in items:
+        for entry in self.commands():
             if entry is None:
                 menu.AppendSeparator()
                 continue
-            item = menu.Append(wx.ID_ANY, entry[0])
-            self.Bind(wx.EVT_MENU, lambda e, h=entry[1]: h(), item)
-        bar.Append(menu, title)
+            label, handler = entry
+            item = menu.Append(wx.ID_ANY, label.replace("\t", "  "))
+            self.Bind(wx.EVT_MENU, lambda e, h=handler: h(), item)
+        self.PopupMenu(menu)
+        menu.Destroy()
+
+    def close(self):
+        self.host.closeTab(self)
+
+    def copyAll(self):
+        copyAndSay(self._text.GetValue())
+
+    def copySelection(self):
+        selected = self._text.GetStringSelection()
+        if selected:
+            copyAndSay(selected)
+        else:
+            ui.message(_("Nothing selected."))
+
+    def nextPlace(self, direction):
+        """Ctrl+PageDown and Ctrl+PageUp: the next item, or the next heading of a text with headings."""
+        if self._step:
+            self.move(direction)
+        elif self._marks:
+            self.moveToMark(direction)
+        else:
+            ui.message(_("No more items."))
+
+    # ----- keys -----
 
     def _onKey(self, event):
         key = event.GetKeyCode()
-        if key == wx.WXK_ESCAPE and not event.HasAnyModifiers():
-            self.Close()
-            return
-        if self._step and event.ControlDown() and key in (wx.WXK_PAGEDOWN, wx.WXK_PAGEUP):
-            self.move(1 if key == wx.WXK_PAGEDOWN else -1)
-            return
-        if not self._step and self._marks and event.ControlDown() and key in (wx.WXK_PAGEDOWN, wx.WXK_PAGEUP):
-            self.moveToMark(1 if key == wx.WXK_PAGEDOWN else -1)
-            return
-        event.Skip()
+        ctrl = event.ControlDown() and not event.AltDown()
+        shift = event.ShiftDown()
+        alt = event.AltDown() and not event.ControlDown()
+        plain = not event.HasAnyModifiers()
+        if (key == wx.WXK_ESCAPE and plain) or (ctrl and not shift and key == ord("W")):
+            self.close()
+        elif (key == wx.WXK_F10 and shift and not ctrl and not alt) or key == wx.WXK_WINDOWS_MENU:
+            self.showMenu()
+        elif ctrl and key in (wx.WXK_PAGEDOWN, wx.WXK_PAGEUP):
+            self.nextPlace(1 if key == wx.WXK_PAGEDOWN else -1)
+        elif alt and not shift and key in (wx.WXK_DOWN, wx.WXK_UP):
+            self.nextPlace(1 if key == wx.WXK_DOWN else -1)
+        elif ctrl and not shift and key == ord("F"):
+            self.findText()
+        elif key == wx.WXK_F3 and not ctrl and not alt:
+            self.findNext(-1 if shift else 1)
+        elif ctrl and not shift and key == ord("L"):
+            self.goToLine()
+        elif ctrl and not shift and key == ord("S"):
+            self._saveAs()
+        elif ctrl and shift and key == ord("C"):
+            self.copyAll()
+        elif ctrl and not shift and key == ord("K") and self._lookUp:
+            self.lookUpWord()
+        else:
+            event.Skip()                  # F6, Ctrl+Tab and the main window's keys
+
+    # ----- moving -----
 
     def moveToMark(self, direction):
         """Go to the next (+1) or previous (-1) heading and say it."""
@@ -155,12 +220,14 @@ class TextFrame(wx.Frame):
             return
         self._lookUp(word)
 
-    def show(self, title, text):
-        self.SetTitle(title)
+    def show(self, title, text, marks=None):
+        self.title = title
         self._label.SetLabel(title)
+        if marks is not None:
+            self._marks = list(marks)
         self._text.SetValue(text)
         self._text.SetInsertionPoint(0)
-        self._text.SetFocus()
+        self.host.setTabTitle(self, title)
 
     def move(self, direction):
         result = self._step(direction) if self._step else None
@@ -168,6 +235,7 @@ class TextFrame(wx.Frame):
             ui.message(_("No more items."))
             return
         self.show(*result)
+        self._text.SetFocus()
         ui.message(result[0])
 
     def findText(self):
@@ -175,6 +243,7 @@ class TextFrame(wx.Frame):
         if text:
             self._findText = text
             self.findNext()
+        self._text.SetFocus()
 
     def findNext(self, direction=1):
         if not self._findText:
@@ -182,7 +251,7 @@ class TextFrame(wx.Frame):
             return
         value = self._text.GetValue()
         low, needle = value.lower(), self._findText.lower()
-        here = self._text.GetInsertionPoint()
+        here = toIndex(value, self._text.GetInsertionPoint())
         if direction > 0:
             index = low.find(needle, here + 1)
             if index < 0:
@@ -195,7 +264,7 @@ class TextFrame(wx.Frame):
             ui.message(_("{text} not found.").format(text=self._findText))
             return
         self._text.SetFocus()
-        self._text.SetSelection(index, index + len(self._findText))
+        self._text.SetSelection(toPosition(value, index), toPosition(value, index + len(self._findText)))
         start = value.rfind("\n", 0, index) + 1
         end = value.find("\n", index)
         ui.message(value[start:end if end >= 0 else len(value)])
@@ -203,6 +272,7 @@ class TextFrame(wx.Frame):
     def goToLine(self):
         lines = self._text.GetNumberOfLines()
         answer = askText(self, _("Line number (1 to {n})").format(n=lines), _("Go to line"))
+        self._text.SetFocus()
         if answer and answer.strip().isdigit():
             line = min(max(int(answer.strip()), 1), lines)
             self._text.SetInsertionPoint(self._text.XYToPosition(0, line - 1))
@@ -212,8 +282,10 @@ class TextFrame(wx.Frame):
         with wx.FileDialog(self, _("Save as"), wildcard=_("Text files (*.txt)|*.txt|All files|*.*"),
                            style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
+                self._text.SetFocus()
                 return
             path = dlg.GetPath()
         with open(path, "w", encoding="utf-8") as stream:
             stream.write(self._text.GetValue())
+        self._text.SetFocus()
         ui.message(_("Saved."))

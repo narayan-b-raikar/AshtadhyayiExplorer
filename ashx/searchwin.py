@@ -1,16 +1,20 @@
 # Ashtadhyayi Explorer, an accessible desktop explorer for the texts of ashtadhyayi.com.
 # License: GNU General Public License v3 (GPL-3.0)
 
-"""The Dhatu search window (Ctrl+D) and the Dictionary window (Ctrl+K).
+"""The Dhatu search tab (Ctrl+D) and the Dictionaries tab (Ctrl+K) of the main window.
 
-Both are laid out the same way, in the order Tab goes through them:
-1. the search box (Enter searches; the words searched before are in its list, Alt+Down opens it),
-2. the results (each result in one line; arrows move, the details follow),
-3. the details of the selected result (a read-only text to read line by line),
-4. the buttons of the window, then Close.
-Alt+S, Alt+R and Alt+D go to the search box, the results and the details from anywhere in the window.
+They are tabs beside the Explorer list, not windows of their own: F6 goes between the list and the tab,
+Ctrl+Tab to the next tab, Ctrl+W closes the tab. Both are laid out the same way, in the order Tab goes
+through them:
+1. the results (each result in one line; arrows move, the details follow),
+2. the details of the selected result (a read-only text to read line by line; Alt+Down and Alt+Up
+   show the next or previous result there),
+3. the search box (Enter searches; the words searched before are in its list, Alt+Down opens it), so
+   after reading a result the next Tab is the box for the next search,
+4. the Search button and the buttons of the tab.
+Alt+S, Alt+R and Alt+D go to the search box, the results and the details from anywhere in the tab.
 After a search the results get the focus and the number of results and the first one are spoken.
-Escape hides the window; Ctrl+D or Ctrl+K brings it back with the same results.
+Escape goes back to the place the tab was opened from and keeps the results; Ctrl+D or Ctrl+K comes back.
 
 The verb forms and the dictionaries are read into indexes once, in the background. While that runs the
 window says so with how far it is, searches what it can at once, and searches again when it is ready.
@@ -20,44 +24,44 @@ import ui
 import wx
 
 from . import appstate, koshaindex, lookup, sections, verbforms
-from .common import runAsync
+from .common import copyAndSay, runAsync
 from .search import findDhatus
 
 ALT_KEYS = {ord("S"): "box", ord("R"): "results", ord("D"): "details"}
 
 
-class SearchFrame(wx.Frame):
-    """A search box, a list of results and the details of the selected result."""
+class SearchPanel(wx.Panel):
+    """The results of a search, the details of the selected result and the search box: a tab of the main
+    window. It is kept when its tab closes, so Ctrl+D or Ctrl+K brings it back with its results."""
 
     historyKey = ""
     checkEvery = 1000           # milliseconds between looks at a background index that is not ready
+    keep = True                 # closing the tab keeps the results
 
-    def __init__(self, main):
+    def __init__(self, parent, main):
         self.title, self.prompt = self.names()
-        super().__init__(main, title=self.title, size=(980, 700),
-                         style=wx.DEFAULT_FRAME_STYLE | wx.FRAME_FLOAT_ON_PARENT)
+        super().__init__(parent)
         self.main = main
+        self.host = main
         self.items = []              # [(line in the list, value)]
         self.query = ""
         self._waiting = False        # a search waits for the index to be ready
-        self.returnTo = main         # the window that gets the focus back on Escape
-        panel = wx.Panel(self)
-        boxLabel = wx.StaticText(panel, label=self.prompt)
-        self.box = wx.ComboBox(panel, choices=self.history(), style=wx.CB_DROPDOWN | wx.TE_PROCESS_ENTER)
-        self.searchButton = wx.Button(panel, label=_("Search"))
-        self.state = wx.StaticText(panel, label="")
-        resultsLabel = wx.StaticText(panel, label=_("&Results"))
-        self.results = wx.ListBox(panel, style=wx.LB_SINGLE | wx.LB_NEEDED_SB)
-        detailsLabel = wx.StaticText(panel, label=_("&Details"))
-        self.details = wx.TextCtrl(panel, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
+        self.returnTo = None         # the control that gets the focus back on Escape (None: the Explorer list)
+        self._lastFocus = None
+        # Created in the order Tab goes through them: results, details, search box, buttons.
+        resultsLabel = wx.StaticText(self, label=_("&Results"))
+        self.results = wx.ListBox(self, style=wx.LB_SINGLE | wx.LB_NEEDED_SB)
+        detailsLabel = wx.StaticText(self, label=_("&Details"))
+        self.details = wx.TextCtrl(self, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
+        boxLabel = wx.StaticText(self, label=self.prompt)
+        self.box = wx.ComboBox(self, choices=self.history(), style=wx.CB_DROPDOWN | wx.TE_PROCESS_ENTER)
+        self.searchButton = wx.Button(self, label=_("Search"))
+        self.state = wx.StaticText(self, label="")
         font = self.details.GetFont()
         font.SetPointSize(max(8, int(appstate.settings.option("fontSize") or font.GetPointSize())))
         for control in (self.results, self.details, self.box):
             control.SetFont(font)
 
-        top = wx.BoxSizer(wx.HORIZONTAL)
-        top.Add(self.box, 1, wx.EXPAND | wx.RIGHT, 6)
-        top.Add(self.searchButton, 0)
         left = wx.BoxSizer(wx.VERTICAL)
         left.Add(resultsLabel, 0, wx.BOTTOM, 4)
         left.Add(self.results, 1, wx.EXPAND)
@@ -67,31 +71,36 @@ class SearchFrame(wx.Frame):
         middle = wx.BoxSizer(wx.HORIZONTAL)
         middle.Add(left, 2, wx.EXPAND | wx.RIGHT, 8)
         middle.Add(right, 3, wx.EXPAND)
+        bottom = wx.BoxSizer(wx.HORIZONTAL)
+        bottom.Add(self.box, 1, wx.EXPAND | wx.RIGHT, 6)
+        bottom.Add(self.searchButton, 0)
         self.buttons = wx.BoxSizer(wx.HORIZONTAL)
+        self._mnemonics = {}         # Alt+letter of a button: done here, before the menu bar takes the letter
         for label, handler in self.actions():
-            button = wx.Button(panel, label=label)
+            button = wx.Button(self, label=label)
             button.Bind(wx.EVT_BUTTON, lambda e, h=handler: h())
             self.buttons.Add(button, 0, wx.RIGHT, 6)
-        close = wx.Button(panel, wx.ID_CLOSE, label=_("Close"))
+            if "&" in label:
+                self._mnemonics[ord(label[label.index("&") + 1].upper())] = handler
+        close = wx.Button(self, wx.ID_CLOSE, label=_("Close the tab"))
         self.buttons.Add(close, 0)
         sizer = wx.BoxSizer(wx.VERTICAL)
-        sizer.Add(boxLabel, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        sizer.Add(top, 0, wx.EXPAND | wx.ALL, 8)
-        sizer.Add(self.state, 0, wx.LEFT | wx.RIGHT, 8)
         sizer.Add(middle, 1, wx.EXPAND | wx.ALL, 8)
+        sizer.Add(boxLabel, 0, wx.LEFT | wx.RIGHT, 8)
+        sizer.Add(bottom, 0, wx.EXPAND | wx.ALL, 8)
+        sizer.Add(self.state, 0, wx.LEFT | wx.RIGHT, 8)
         sizer.Add(self.buttons, 0, wx.ALL, 8)
-        panel.SetSizer(sizer)
+        self.SetSizer(sizer)
 
         self.box.Bind(wx.EVT_TEXT_ENTER, lambda e: self.search())
         self.searchButton.Bind(wx.EVT_BUTTON, lambda e: self.search())
         self.results.Bind(wx.EVT_LISTBOX, lambda e: self.showDetail())
         self.results.Bind(wx.EVT_LISTBOX_DCLICK, lambda e: self.activate())
-        close.Bind(wx.EVT_BUTTON, lambda e: self.Close())
+        close.Bind(wx.EVT_BUTTON, lambda e: self.close())
         self.Bind(wx.EVT_CHAR_HOOK, self._onKey)
-        self.Bind(wx.EVT_CLOSE, self._onClose)
+        self.Bind(wx.EVT_CHILD_FOCUS, self._onChildFocus)
         self.timer = wx.Timer(self)
         self.Bind(wx.EVT_TIMER, lambda e: self._check(), self.timer)
-        self.CentreOnParent()
 
     # ----- for the kinds of window -----
 
@@ -137,11 +146,10 @@ class SearchFrame(wx.Frame):
         self.box.SetValue(text)
 
     def open(self, text=None, returnTo=None):
-        """Show the window. With text, search it; without, the search box gets the focus (or the results
-        of the last search, when there are some). Escape then goes back to returnTo."""
-        self.returnTo = returnTo or self.main
-        self.Show()
-        self.Raise()
+        """Show the tab. With text, search it; without, the search box gets the focus (or the results
+        of the last search, when there are some). Escape then goes back to returnTo (a control)."""
+        self.returnTo = returnTo
+        self.main.showTab(self, self.title)
         self._showState()
         if text:
             self.box.SetValue(text)
@@ -149,10 +157,69 @@ class SearchFrame(wx.Frame):
             return
         if self.items:
             self.results.SetFocus()
-            ui.message(f"{self.title}. {self.results.GetStringSelection()}")
+            wx.CallAfter(ui.message, f"{self.title}. {self.results.GetStringSelection()}")
         else:
             self.box.SetFocus()
             self.box.SelectAll()
+
+    # ----- for the main window -----
+
+    def restoreFocus(self):
+        """F6 and Ctrl+Tab: the control that had the focus last, or the results, or the search box."""
+        target = self._lastFocus
+        if target is None or not target.IsShown():
+            target = self.results if self.items else self.box
+        target.SetFocus()
+
+    def contains(self, window):
+        while window is not None:
+            if window is self:
+                return True
+            window = window.GetParent()
+        return False
+
+    def _onChildFocus(self, event):
+        window = event.GetWindow()
+        if window is not None and window is not self:
+            self._lastFocus = window
+        event.Skip()
+
+    def close(self):
+        self.host.closeTab(self)
+
+    def leave(self):
+        """Escape: back to where the tab was opened from (the reading tab, the Explorer list); the tab stays."""
+        self.host.focusWindow(self.returnTo)
+
+    def copySelection(self):
+        focus = self.FindFocus()
+        if focus is self.results:
+            line = self.results.GetStringSelection()
+            if line:
+                copyAndSay(line)
+            return
+        if isinstance(focus, (wx.TextCtrl, wx.ComboBox)) and focus.GetStringSelection():
+            copyAndSay(focus.GetStringSelection())
+            return
+        ui.message(_("Nothing selected."))
+
+    def copyAll(self):
+        copyAndSay(self.details.GetValue())
+
+    def stepResult(self, direction):
+        """Alt+Down and Alt+Up in the details: the next or previous result, read in the same place."""
+        if not self.items:
+            ui.message(_("No results."))
+            return
+        index = self.results.GetSelection() + direction
+        if not 0 <= index < len(self.items):
+            ui.message(_("No more results."))
+            return
+        self.results.SetSelection(index)
+        self.showDetail()
+        self.details.SetFocus()
+        self.details.SetInsertionPoint(0)
+        ui.message(self.results.GetStringSelection())
 
     def search(self):
         text = self.box.GetValue().strip()
@@ -232,39 +299,44 @@ class SearchFrame(wx.Frame):
 
     def _onKey(self, event):
         key = event.GetKeyCode()
-        if key == wx.WXK_ESCAPE:
-            self.Close()
+        ctrl = event.ControlDown() and not event.AltDown()
+        alt = event.AltDown() and not event.ControlDown()
+        focus = self.FindFocus()
+        if key == wx.WXK_ESCAPE and not event.HasAnyModifiers():
+            if focus is self.box and _dropped(self.box):
+                event.Skip()                 # Escape closes the open list of the box first
+                return
+            self.leave()
             return
-        if event.AltDown() and not event.ControlDown() and key in ALT_KEYS:
+        if ctrl and not event.ShiftDown() and key == ord("W"):
+            self.close()
+            return
+        if alt and not event.ShiftDown() and key in ALT_KEYS:
             target = {"box": self.box, "results": self.results, "details": self.details}[ALT_KEYS[key]]
             target.SetFocus()
             if target is self.box:
                 self.box.SelectAll()
             return
-        if key in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and self.FindFocus() is self.results:
+        if alt and not event.ShiftDown() and key in self._mnemonics:
+            self._mnemonics[key]()
+            return
+        if alt and not event.ShiftDown() and key in (wx.WXK_DOWN, wx.WXK_UP) and focus is self.details:
+            self.stepResult(1 if key == wx.WXK_DOWN else -1)
+            return
+        if key in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and focus is self.results:
             self.activate()
             return
         event.Skip()
 
-    def _onClose(self, event):
-        """Escape and Close hide the window, so it comes back as it was; the Explorer gets the focus."""
-        if not event.CanVeto() or getattr(self.main, "closing", False):
-            self.timer.Stop()
-            event.Skip()
-            return
-        self.Hide()
-        back = self.returnTo
-        try:
-            if back is None or back is self.main or not back.IsShown():
-                raise RuntimeError
-            back.Raise()
-            back.SetFocus()
-        except RuntimeError:            # the window it came from is closed: back to the Explorer
-            self.main.Raise()
-            self.main.list.SetFocus()
+
+def _dropped(combo):
+    try:
+        return bool(combo.IsPopupShown())
+    except (AttributeError, NotImplementedError):
+        return False
 
 
-class DhatuSearchFrame(SearchFrame):
+class DhatuSearchPanel(SearchPanel):
     """Find a dhatu by its root, number or meaning, or by one of its forms (करोति, पाठयति, भूतः)."""
 
     historyKey = "dhatuHistory"
@@ -373,13 +445,11 @@ class DhatuSearchFrame(SearchFrame):
             ui.message(_("This result is a dhatu, not a form. The prakriya is made for a form such as करोति."))
             return
         self.main.showPrakriya(path=verbforms.path(analysis), preselect=(analysis["cell"], self.query),
-                               parent=self, afterGo=self.Hide)
+                               parent=self.main)
 
     def _leave(self, path, analysis, spoken):
         if analysis is not None:
             self.main.lastForm = (verbforms.path(analysis), analysis["cell"], self.query)
-        self.Hide()
-        self.main.Raise()
         self.main.goTo(path, speak=False)
         self.main.list.SetFocus()
         ui.message(spoken)
@@ -391,9 +461,9 @@ class DhatuSearchFrame(SearchFrame):
         super()._onKey(event)
 
 
-class DictionaryFrame(SearchFrame):
+class DictionaryPanel(SearchPanel):
     """Look a word up in all the dictionaries: a line for each dictionary that has it, its entries in the
-    details. Sanskrit dictionaries come first, then Kannada, Hindi and English."""
+    details. Sanskrit dictionaries come first, then Hindi, English and Kannada."""
 
     historyKey = "lookupHistory"
 
@@ -401,7 +471,8 @@ class DictionaryFrame(SearchFrame):
         return _("Dictionaries"), _("&Search for a word (in Devanagari, Kannada or another script):")
 
     def actions(self):
-        return [(_("Read all in the reading &window"), self.readAll)]
+        return [(_("Read all in the reading &tab"), self.readAll),
+                (_("C&hoose the dictionaries..."), self.choose)]
 
     def work(self, text):
         found = lookup.lookup(text)
@@ -460,4 +531,11 @@ class DictionaryFrame(SearchFrame):
             return
         found = lookup.lookup(self.query)
         text, marks = lookup.asText(self.query, found)
-        self.main.showText(f"{self.query} - {_('Dictionaries')}", text, marks=marks)
+        self.main.showText(f"{self.query} - {_('Dictionaries')}", text, marks=marks, key="dictionaries-all",
+                           returnTo=self.details)
+
+    def choose(self):
+        """Choose the dictionaries used in a look-up; the results are made again with them."""
+        if self.main.chooseDictionaries() and self.query:
+            self.box.SetValue(self.query)
+            self.search()

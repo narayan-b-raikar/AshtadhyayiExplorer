@@ -1,10 +1,14 @@
 # Ashtadhyayi Explorer, an accessible desktop explorer for the texts of ashtadhyayi.com.
 # License: GNU General Public License v3 (GPL-3.0)
 
-"""The Explorer window: a list of items on the left, the details of the selected item on the right.
+"""The main window: the Explorer (a list of items and the details of the selected item) and, beside it,
+the tabs: the reading tab, the Dhatu search, the Dictionaries and others.
 
-It works like Windows Explorer: Enter opens a folder (or an item in the reading window), Backspace goes
-up, Alt+Left and Alt+Right go back and forward. Every command is in the menus with its key, and every
+Everything is in this one window, so Alt+Tab lists Ashtadhyayi Explorer once, as in Notebook Library:
+F6 moves between the Explorer list and the open tab, Ctrl+Tab and Ctrl+Shift+Tab go to the next and
+previous tab, Ctrl+W (or Escape in a reading tab) closes the tab.
+The Explorer works like Windows Explorer: Enter opens a folder (or an item in the reading tab), Backspace
+goes up, Alt+Left and Alt+Right go back and forward. Every command is in the menus with its key, and every
 change of place is spoken through the screen reader.
 """
 
@@ -14,18 +18,28 @@ import sys
 import ui
 import wx
 
-from . import (NAME, VERSION, appstate, getdata, i18n, koshaindex, prakriya, search, searchwin, sections,
-               verbforms)
+from . import (NAME, VERSION, appstate, getdata, i18n, koshaindex, lookup, prakriya, search, searchwin,
+               sections, verbforms)
 from .common import copyAndSay, logError, openInBrowser, runAsync
-from .forms import FormDialog, StepsDialog, askText, pickOne, showError, showInfo
+from .forms import ChecksDialog, FormDialog, StepsDialog, askText, pickOne, showError, showInfo
 from .nodes import resolve
-from .textwin import TextFrame, wordOf
+from .textwin import TextPanel, wordOf
+from .i18n import L
 from .translit import SCRIPTS, toDevanagari
 
 KEYS_HELP = """Keys of Ashtadhyayi Explorer
 
+One window
+Everything opens in this window: the Explorer list on the left, and the reading tab, the Dhatu search, the
+Dictionaries and the other tabs beside it.
+F6: between the Explorer list and the open tab
+Ctrl+Tab, Ctrl+Shift+Tab: the next or previous tab
+Ctrl+W: close the tab (Escape closes a reading tab too). The Dhatu search and the Dictionaries keep their
+results when their tab is closed: Ctrl+D or Ctrl+K brings them back.
+Applications key (or Shift+F10) in a reading tab: a menu of its commands
+
 In the list
-Enter: open a folder, go to a bookmark or search result, or read an item in the reading window
+Enter: open a folder, go to a bookmark or search result, or read an item in the reading tab
 Backspace: up one level
 Alt+Left, Alt+Right: back and forward
 Alt+Home: the Home folder
@@ -39,13 +53,14 @@ Ctrl+1 to Ctrl+6: the sutras, the dhatus, the noun forms, the krit suffixes, the
 
 Going places
 Ctrl+G: go to a sutra by number (1.1.1) or by its first words
-Ctrl+D: the Dhatu search window. Type a dhatu (भू, or 01.0001, or a meaning such as "to go") or a verb
-form (करोति, पठ्यते, पाठयति, पिपठिषति, पापठ्यते, भूतः) and press Enter. In Tab order the window has the
-search box, the results, one per line, and the details of the selected result. The number of results and
-the first one are said, and the details give the मुख्यरूपाणि (main forms) of the dhatu first, then the
-table the form is in. Enter opens the main forms of the dhatu in the Explorer, from where the tables are
-one step away; Alt+T opens the table of the form, Ctrl+P its prakriya. Alt+S, Alt+R and Alt+D go to the
-search box, the results and the details. Escape hides the window, and Ctrl+D brings back its results.
+Ctrl+D: the Dhatu search tab. Type a dhatu (भू, or 01.0001, or a meaning such as "to go") or a verb
+form (करोति, पठ्यते, पाठयति, पिपठिषति, पापठ्यते, भूतः) and press Enter. In Tab order the tab has the
+results, one per line, the details of the selected result, then the search box for the next search. The
+number of results and the first one are said, and the details give the मुख्यरूपाणि (main forms) of the
+dhatu first, then the table the form is in. Enter opens the main forms of the dhatu in the Explorer, from
+where the tables are one step away; Alt+T opens the table of the form, Ctrl+P its prakriya. Alt+S, Alt+R
+and Alt+D go to the search box, the results and the details. Escape goes back to the Explorer list and
+keeps the results; Ctrl+D or F6 comes back to them.
 Ctrl+P: the prakriya of a form, step by step. Select a table of verb forms or a krdanta (or find it
 with Ctrl+D), press Ctrl+P and choose the form. Each line of the list is one step: the form as it stands,
 then the number and the words of the sutra that made the change. Enter goes to that sutra (Alt+Left comes
@@ -56,12 +71,16 @@ Ctrl+R: the sutras that the selected text refers to
 Finding
 Ctrl+E: search everywhere (sutras, dhatus, words, pratyaharas, ganas and more)
 Ctrl+Shift+E: search the commentaries on the sutras
-Ctrl+K: the Dictionaries window: look a word up in all the dictionaries. The search box, then a line for
-each dictionary that has the word (Sanskrit first, then Kannada, Hindi and English), then the entries of the
-selected dictionary. Enter on a dictionary goes to its entries; Alt+W shows all of them in the reading
-window, where Alt+Down and Alt+Up go to the next or previous dictionary. A word that is not found gives
-the words that start like it; Enter looks one up. In the details box and the reading window, Ctrl+K looks
-up the word at the cursor (or the selected text). The words looked up before are in the list of the box.
+Ctrl+K: the Dictionaries tab: look a word up in the dictionaries, the Amarakosha, Halayudha and Vaijayanti
+among them. A line for each dictionary that has the word (Sanskrit first, then Hindi, English and Kannada),
+the entries of the selected dictionary, then the search box: after reading the entries, Tab goes to the box
+for the next word (Alt+S goes there from anywhere in the tab). Enter on a dictionary goes to its entries;
+there Alt+Down and Alt+Up go to the next or previous dictionary. Alt+T shows all of them in a reading tab.
+A word in the Amarakosha is shown with its gender, meaning, synonyms and verse. A word that is not found
+gives the words that start like it; Enter looks one up. In the details box and the reading tab, Ctrl+K
+looks up the word at the cursor (or the selected text). The words looked up before are in the list of the
+box. Alt+H (or View, Dictionaries to use) chooses the dictionaries: the German, French and Latin ones are
+not used until they are chosen.
 Ctrl+F: show only the items of this list that have a text; Ctrl+Shift+F shows all again
 
 Your own
@@ -69,15 +88,16 @@ Ctrl+B: add or remove a bookmark; Ctrl+Shift+B: show the bookmarks
 Ctrl+N: write a study note on the selected item; Ctrl+Shift+N: show the notes
 
 Reading
-F4: the reading window. There Alt+Down and Alt+Up (or Ctrl+PageDown and Ctrl+PageUp) show the next
+F4: the reading tab. There Alt+Down and Alt+Up (or Ctrl+PageDown and Ctrl+PageUp) show the next
 or previous item, Ctrl+F finds, F3 finds again, Ctrl+L goes to a line, Ctrl+K looks up the word at the
-cursor, Ctrl+S saves, Escape closes.
+cursor, Ctrl+S saves, Escape or Ctrl+W closes the tab.
 Ctrl+C: copy the name of the item (in the details box: the selected text)
 Ctrl+Shift+C: copy the whole text
 
 Settings
 Ctrl+Comma: settings (language of the menus, script of the texts, digits, font size)
 View, Script: show the texts in Kannada, Telugu, Tamil, IAST and other scripts
+View, Dictionaries to use: choose the dictionaries of a look-up
 File, Check for data updates: download new or changed texts of ashtadhyayi.com
 """
 
@@ -94,17 +114,23 @@ class MainFrame(wx.Frame):
         self.filterText = ""
         self.back = []                    # [(folder path, selected key)]
         self.forward = []
-        self.reader = None                # the reading window
+        self.reader = None                # the reading tab
         self.readerNode = None
+        self.textTabs = {}                # other text tabs by name (the keys, all the dictionaries of a look-up)
+        self.closing = False
         self._loading = False
         self._pending = None
 
         panel = wx.Panel(self)
+        self.panel = panel
         self.place = wx.StaticText(panel, label="")
         listLabel = wx.StaticText(panel, label=_("Items"))
         self.list = wx.ListBox(panel, style=wx.LB_SINGLE | wx.LB_NEEDED_SB)
         detailLabel = wx.StaticText(panel, label=_("Details"))
         self.details = wx.TextCtrl(panel, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
+        # the open tabs, beside the Explorer; shown when the first one opens
+        self.tabs = wx.Notebook(panel)
+        self.tabs.Hide()
         self.applyFont()
 
         left = wx.BoxSizer(wx.VERTICAL)
@@ -113,19 +139,24 @@ class MainFrame(wx.Frame):
         right = wx.BoxSizer(wx.VERTICAL)
         right.Add(detailLabel, 0, wx.LEFT | wx.TOP, 6)
         right.Add(self.details, 1, wx.EXPAND | wx.ALL, 6)
-        columns = wx.BoxSizer(wx.HORIZONTAL)
-        columns.Add(left, 2, wx.EXPAND)
-        columns.Add(right, 3, wx.EXPAND)
-        sizer = wx.BoxSizer(wx.VERTICAL)
-        sizer.Add(self.place, 0, wx.ALL, 6)
-        sizer.Add(columns, 1, wx.EXPAND)
-        panel.SetSizer(sizer)
+        # the list and the details side by side, or one above the other while tabs are open
+        self.columns = wx.BoxSizer(wx.HORIZONTAL)
+        self.columns.Add(left, 2, wx.EXPAND)
+        self.columns.Add(right, 3, wx.EXPAND)
+        explorer = wx.BoxSizer(wx.VERTICAL)
+        explorer.Add(self.place, 0, wx.ALL, 6)
+        explorer.Add(self.columns, 1, wx.EXPAND)
+        outer = wx.BoxSizer(wx.HORIZONTAL)
+        outer.Add(explorer, 2, wx.EXPAND)
+        outer.Add(self.tabs, 3, wx.EXPAND | wx.ALL, 6)
+        panel.SetSizer(outer)
 
         self.CreateStatusBar()
         ui.sink = self._status
         self.SetMenuBar(self.makeMenus())
         self.list.Bind(wx.EVT_LISTBOX, lambda e: self.showDetail())
         self.list.Bind(wx.EVT_LISTBOX_DCLICK, lambda e: self.openSelected())
+        self.Bind(wx.EVT_CHAR_HOOK, self._onKey)
         self.Bind(wx.EVT_CLOSE, self.onClose)
 
         self.Centre()
@@ -151,8 +182,8 @@ class MainFrame(wx.Frame):
             (_("Open the &data folder"), self.openDataFolder), None,
             (_("E&xit\tAlt+F4"), self.Close)])
         self._add(bar, _("&Go"), [
-            (_("&Open\tEnter"), self.openSelected),
-            (_("&Up one level\tBackspace"), self.up),
+            (_("&Open (Enter)"), self.openSelected),
+            (_("&Up one level (Backspace)"), self.up),
             (_("&Back\tAlt+Left"), self.goBack), (_("&Forward\tAlt+Right"), self.goForward),
             (_("&Home\tAlt+Home"), self.goHome), None,
             (_("&Next in the same place\tCtrl+PgDn"), lambda: self.step(1)),
@@ -178,7 +209,7 @@ class MainFrame(wx.Frame):
             (_("&Write a note...\tCtrl+N"), self.writeNote),
             (_("&Show notes\tCtrl+Shift+N"), lambda: self.goTo("notes", inside=True))])
         view = self._add(bar, _("&View"), [
-            (_("&Reading window\tF4"), self.openReader),
+            (_("&Reading tab\tF4"), self.openReader),
             (_("&Copy the text\tCtrl+Shift+C"), self.copyText),
             (_("Copy the &name\tCtrl+C"), self.copyName),
             (_("Open on the &website"), self.openWebsite), None])
@@ -193,8 +224,15 @@ class MainFrame(wx.Frame):
         digits.Check(bool(appstate.settings.option("westernDigits")))
         self.Bind(wx.EVT_MENU, lambda e: self.setDigits(e.IsChecked()), digits)
         view.AppendSeparator()
+        item = view.Append(wx.ID_ANY, _("&Dictionaries to use..."))
+        self.Bind(wx.EVT_MENU, lambda e: self._run(self.chooseDictionaries), item)
         item = view.Append(wx.ID_ANY, _("&Settings...\tCtrl+,"))
-        self.Bind(wx.EVT_MENU, lambda e: self.openSettings(), item)
+        self.Bind(wx.EVT_MENU, lambda e: self._run(self.openSettings), item)
+        self._add(bar, _("T&abs"), [
+            (_("Between the list and the tab (F6)"), self.switchPane),
+            (_("Next tab (Ctrl+Tab)"), lambda: self.cycleTab(1)),
+            (_("Previous tab (Ctrl+Shift+Tab)"), lambda: self.cycleTab(-1)),
+            (_("&Close the tab\tCtrl+W"), self.closeCurrentTab)])
         self._add(bar, _("&Tools"), [(_("Open the &error log"), self.openErrorLog)])
         self._add(bar, _("&Help"), [(_("&Keys\tF1"), self.showKeys), (_("&About"), self.showAbout)])
         return bar
@@ -225,10 +263,183 @@ class MainFrame(wx.Frame):
 
     def applyFont(self):
         size = max(8, min(40, int(appstate.settings.option("fontSize") or 12)))
-        for ctrl in (self.list, self.details):
+        controls = [self.list, self.details]
+        for page in self.tabPages() + [getattr(self, n, None) for n in ("dhatuWindow", "dictionaryWindow")]:
+            if isinstance(page, TextPanel):
+                controls.append(page._text)
+            elif isinstance(page, searchwin.SearchPanel):
+                controls += [page.results, page.details, page.box]
+        for ctrl in controls:
             font = ctrl.GetFont()
             font.SetPointSize(size)
             ctrl.SetFont(font)
+
+    # ----- the tabs beside the Explorer -----
+
+    def showTab(self, page, title):
+        """Open page as a tab (or select it when it is open) and show the tabs."""
+        index = self.tabs.FindPage(page)
+        if index == wx.NOT_FOUND:
+            page.Show()
+            self.tabs.AddPage(page, _tabTitle(title), select=True)
+        else:
+            self.tabs.SetPageText(index, _tabTitle(title))
+            if self.tabs.GetSelection() != index:
+                self.tabs.SetSelection(index)
+        self._showTabs(True)
+
+    def setTabTitle(self, page, title):
+        index = self.tabs.FindPage(page)
+        if index != wx.NOT_FOUND:
+            self.tabs.SetPageText(index, _tabTitle(title))
+
+    def _showTabs(self, show):
+        if show == self.tabs.IsShown():
+            return
+        self.tabs.Show(show)
+        # with tabs open the list and the details are one above the other, to leave room for the tab
+        self.columns.SetOrientation(wx.VERTICAL if show else wx.HORIZONTAL)
+        if show and not self.IsMaximized():
+            width, height = self.GetSize()
+            if width < 1200:
+                try:
+                    area = wx.Display(max(0, wx.Display.GetFromWindow(self))).GetClientArea()
+                    width = min(1300, area.width)
+                except Exception:
+                    width = 1200
+                self.SetSize(width, max(height, 700))
+        self.panel.Layout()
+
+    def tabPages(self):
+        return [self.tabs.GetPage(i) for i in range(self.tabs.GetPageCount())]
+
+    def currentTab(self):
+        if not self.tabs.IsShown() or self.tabs.GetPageCount() == 0:
+            return None
+        return self.tabs.GetCurrentPage()
+
+    def paneOf(self, window):
+        """The tab that window is in, or None (the Explorer, a dialog)."""
+        pages = self.tabPages()
+        while window is not None:
+            if window in pages:
+                return window
+            window = window.GetParent()
+        return None
+
+    def focusedPane(self):
+        return self.paneOf(self.FindFocus())
+
+    def focusTab(self, page=None):
+        page = page or self.currentTab()
+        if page is None:
+            ui.message(_("No tab is open."))
+            return False
+        self.showTab(page, getattr(page, "title", ""))
+        page.restoreFocus()
+        wx.CallAfter(ui.message, self.tabs.GetPageText(self.tabs.GetSelection()))
+        return True
+
+    def focusExplorer(self):
+        self.Raise()
+        self.list.SetFocus()
+
+    def focusWindow(self, window):
+        """Give the focus back to window (a control in a tab, or in the Explorer), or to the Explorer list
+        when it is gone."""
+        try:
+            if window is None or window.IsBeingDeleted():
+                raise RuntimeError
+            page = self.paneOf(window)
+            if page is not None:
+                self.showTab(page, getattr(page, "title", ""))
+            elif self.paneOf(window) is None and wx.GetTopLevelParent(window) is not self:
+                raise RuntimeError
+            window.SetFocus()
+        except RuntimeError:
+            self.focusExplorer()
+
+    def switchPane(self):
+        """F6: from the Explorer to the open tab, from a tab to the Explorer list."""
+        if self.focusedPane() is not None:
+            self.focusExplorer()
+        else:
+            self.focusTab()
+
+    def cycleTab(self, step):
+        """Ctrl+Tab and Ctrl+Shift+Tab: the next or previous tab (from the Explorer: the open tab)."""
+        count = self.tabs.GetPageCount() if self.tabs.IsShown() else 0
+        if count == 0:
+            ui.message(_("No tab is open."))
+            return
+        if self.focusedPane() is None:
+            self.focusTab()
+            return
+        if count == 1:
+            ui.message(_("Only one tab is open."))
+            self.focusTab()
+            return
+        index = (max(0, self.tabs.GetSelection()) + step) % count
+        self.tabs.SetSelection(index)
+        self.focusTab(self.tabs.GetPage(index))
+
+    def closeTab(self, page):
+        """Close a tab; the Explorer list gets the focus. A search tab is kept with its results for the next
+        Ctrl+D or Ctrl+K; a reading tab goes."""
+        index = self.tabs.FindPage(page)
+        if index == wx.NOT_FOUND:
+            return
+        self.focusExplorer()
+        if page is self.reader:
+            self.reader = None
+        for name, tab in list(self.textTabs.items()):
+            if tab is page:
+                del self.textTabs[name]
+        wx.CallAfter(self._removeTab, page)      # not inside the key press of the tab itself
+
+    def _removeTab(self, page):
+        try:
+            index = self.tabs.FindPage(page)
+            if index != wx.NOT_FOUND:
+                if getattr(page, "keep", False):
+                    self.tabs.RemovePage(index)
+                    page.Hide()
+                else:
+                    self.tabs.DeletePage(index)
+            if self.tabs.GetPageCount() == 0:
+                self._showTabs(False)
+            # Windows gives the focus to the tab that is shown next; the list keeps it
+            if not self.closing and self.focusedPane() is not None:
+                self.focusExplorer()
+        except RuntimeError:
+            pass                                # the window closed meanwhile
+
+    def closeCurrentTab(self):
+        page = self.focusedPane() or self.currentTab()
+        if page is None:
+            ui.message(_("No tab is open."))
+            return
+        self.closeTab(page)
+
+    def _onKey(self, event):
+        """Keys of the whole window (a tab handles its own keys first)."""
+        key = event.GetKeyCode()
+        ctrl = event.ControlDown() and not event.AltDown()
+        plain = not event.HasAnyModifiers()
+        if key == wx.WXK_F6 and not event.ControlDown() and not event.AltDown():
+            self.switchPane()
+            return
+        if ctrl and key == wx.WXK_TAB:
+            self.cycleTab(-1 if event.ShiftDown() else 1)
+            return
+        if self.FindFocus() is self.list:
+            if plain and key in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER):
+                self._run(self.openSelected)
+                return
+            if plain and key == wx.WXK_BACK:
+                self._run(self.up)
+                return
+        event.Skip()
 
     # ----- the list -----
 
@@ -389,6 +600,13 @@ class MainFrame(wx.Frame):
             self.openFolder(node.parent, select=node.key, record=record, speak=speak)
 
     def step(self, direction):
+        pane = self.focusedPane()
+        if isinstance(pane, TextPanel):
+            pane.nextPlace(direction)
+            return
+        if isinstance(pane, searchwin.SearchPanel):
+            pane.stepResult(direction)
+            return
         node = self.selected() or self.current
         found = sections.neighbour(node, direction)
         if found is None:
@@ -425,16 +643,26 @@ class MainFrame(wx.Frame):
     def goToDhatu(self):
         """The Dhatu search window: find a dhatu by its root, number or meaning, or by one of its forms
         (पठति is पठ्, लट्, परस्मैपदम्, प्रथमपुरुषः, एकवचनम्). Enter opens its main forms here."""
-        self._searchWindow("dhatuWindow", searchwin.DhatuSearchFrame).open(returnTo=self)
+        pane = self.focusedPane()
+        back = self.FindFocus() if pane is not None and pane is not getattr(self, "dhatuWindow", None) else None
+        self._searchWindow("dhatuWindow", searchwin.DhatuSearchPanel).open(returnTo=back)
 
     def _searchWindow(self, name, kind):
         window = getattr(self, name, None)
         if window is None:
-            window = kind(self)
+            window = kind(self.tabs, self)
+            window.Hide()
             setattr(self, name, window)
         return window
 
     def showPrakriya(self, path=None, preselect=None, parent=None, afterGo=None):
+        pane = self.focusedPane()
+        if path is None and isinstance(pane, searchwin.DhatuSearchPanel):
+            pane.prakriya()                  # Ctrl+P in the Dhatu search: the form selected there
+            return
+        self._showPrakriya(path, preselect, parent, afterGo)
+
+    def _showPrakriya(self, path=None, preselect=None, parent=None, afterGo=None):
         """The prakriya of one form of the selected table or krdanta, step by step with the sutras.
         path: the table instead of the selected item; preselect: (cell, form) to start the list at;
         parent: the window the dialogs belong to; afterGo: called before going to the sutra of a step."""
@@ -510,9 +738,8 @@ class MainFrame(wx.Frame):
         if target:
             if afterGo:
                 afterGo()
-            self.Raise()
             self.goTo(target)
-            self.list.SetFocus()
+            self.focusExplorer()
 
     def showReferences(self):
         node = self.selected()
@@ -568,17 +795,28 @@ class MainFrame(wx.Frame):
         """The Dictionaries window. word (or default, from the details box or the reading window) is looked
         up at once; without one the window shows the word at the cursor of the details box in its search box,
         or its last results. Escape goes back to the window it was opened from (parent)."""
-        window = self._searchWindow("dictionaryWindow", searchwin.DictionaryFrame)
+        window = self._searchWindow("dictionaryWindow", searchwin.DictionaryPanel)
         word = (word or default or "").strip() or None
-        if word is None and self.FindFocus() is self.details:
-            word = wordOf(self.details).strip() or None
+        focus = self.FindFocus()
+        if parent is None and focus is not None and self.paneOf(focus) is not window:
+            parent = focus                   # Escape in the Dictionaries comes back here
+        if word is None and isinstance(focus, wx.TextCtrl) and self.paneOf(focus) is not window:
+            word = wordOf(focus).strip() or None      # the word at the cursor of the details or a reading tab
         if word is None:
             node = self.selected()
             if node is not None and node.kind == "shabda" and not window.items:
                 window.box.SetValue(sections.shabdaIndex().get(node.key, {}).get("word", ""))
-        window.open(word, returnTo=parent or self)
+        window.open(word, returnTo=None if parent in (None, self) else parent)
 
     def filterList(self):
+        pane = self.focusedPane()
+        if isinstance(pane, TextPanel):
+            pane.findText()                  # Ctrl+F in a reading tab finds in its text
+            return
+        if isinstance(pane, searchwin.SearchPanel):
+            pane.box.SetFocus()              # in a search tab: the search box
+            pane.box.SelectAll()
+            return
         text = askText(self, _("Show only the items that have this text"), _("Filter"), default=self.filterText)
         if text is None:
             return
@@ -595,7 +833,14 @@ class MainFrame(wx.Frame):
     # ----- where am I, and the main sections -----
 
     def whereAmI(self):
-        """Say the place (the folders from Home) and the number of the selected item in the list."""
+        """Say the place (the folders from Home) and the number of the selected item in the list; in a tab,
+        the name of the tab and the number of tabs."""
+        pane = self.focusedPane()
+        if pane is not None:
+            index = self.tabs.FindPage(pane)
+            ui.message(_("Tab {i} of {n}: {name}. F6: the Explorer list.").format(
+                i=index + 1, n=self.tabs.GetPageCount(), name=self.tabs.GetPageText(index)))
+            return
         place = " / ".join(n.title for n in self.current.ancestors()[1:] + [self.current]) or _("Home")
         node = self.selected()
         if node is None:
@@ -660,12 +905,20 @@ class MainFrame(wx.Frame):
 
     # ----- reading and copying -----
 
-    def showText(self, title, text, marks=None):
-        holder = []
-        frame = TextFrame(self, title, text, fontSize=appstate.settings.option("fontSize"), marks=marks,
-                          lookUp=lambda word: self.lookUp(default=word, parent=holder[0] if holder else self))
-        holder.append(frame)
-        return frame
+    def showText(self, title, text, marks=None, key=None, returnTo=None):
+        """A text in a tab of its own (the keys, all the dictionaries of a look-up). key: the name of the tab,
+        so the same kind of text opens in the same tab again."""
+        page = self.textTabs.get(key) if key else None
+        if page is not None and self.tabs.FindPage(page) != wx.NOT_FOUND:
+            page.show(title, text, marks=marks)
+        else:
+            page = TextPanel(self.tabs, self, title, text, fontSize=appstate.settings.option("fontSize"), marks=marks,
+                             lookUp=lambda word: self.lookUp(default=word))
+            if key:
+                self.textTabs[key] = page
+        self.showTab(page, title)
+        page.restoreFocus()
+        return page
 
     def openReader(self):
         node = self.selected()
@@ -676,45 +929,40 @@ class MainFrame(wx.Frame):
             node = found if exact else node
         self.readerNode = node
         title, text = self.fullTitle(node), self.detailText(node)
-        if self.reader:
-            try:
-                self.reader.show(title, text)
-                self.reader.Raise()
-                return
-            except RuntimeError:
-                self.reader = None
-        self.reader = TextFrame(self, title, text, step=self._readStep, fontSize=appstate.settings.option("fontSize"),
-                                lookUp=lambda word: self.lookUp(default=word, parent=self.reader))
-        self.reader.Bind(wx.EVT_CLOSE, self._readerClosed)
+        if self.reader is not None and self.tabs.FindPage(self.reader) != wx.NOT_FOUND:
+            self.reader.show(title, text)
+        else:
+            self.reader = TextPanel(self.tabs, self, title, text, step=self._readStep,
+                                    fontSize=appstate.settings.option("fontSize"),
+                                    lookUp=lambda word: self.lookUp(default=word))
+        self.showTab(self.reader, title)
+        self.reader.restoreFocus()
 
     def _readStep(self, direction):
         found = sections.neighbour(self.readerNode, direction)
         if found is None:
             return None
         self.readerNode = found
-        self.goTo(found.path, record=False, speak=False)      # the Explorer follows, so closing the window lands there
+        self.goTo(found.path, record=False, speak=False)      # the Explorer follows, so closing the tab lands there
         return self.fullTitle(found), self.detailText(found)
 
-    def _readerClosed(self, event):
-        self.reader = None
-        event.Skip()
-        wx.CallAfter(self._focusList)
-
-    def _focusList(self):
-        try:
-            self.Raise()
-            self.list.SetFocus()
-        except RuntimeError:
-            pass
-
     def copyText(self):
+        pane = self.focusedPane()
+        if pane is not None:
+            pane.copyAll()                   # in a tab: its whole text
+            return
         node = self.selected()
         if node is not None:
             copyAndSay(self.detailText(node))
 
     def copyName(self):
-        if self.FindFocus() is self.details and self.details.GetStringSelection():
-            copyAndSay(self.details.GetStringSelection())
+        focus = self.FindFocus()
+        if isinstance(focus, (wx.TextCtrl, wx.ComboBox)) and focus.GetStringSelection():
+            copyAndSay(focus.GetStringSelection())     # Ctrl+C in a text: the selected text
+            return
+        pane = self.focusedPane()
+        if pane is not None:
+            pane.copySelection()
             return
         node = self.selected()
         if node is not None:
@@ -784,6 +1032,29 @@ class MainFrame(wx.Frame):
         self.rebuild(menus=True)
         ui.message(_("Saved."))
 
+    def chooseDictionaries(self):
+        """View, Dictionaries to use: tick the dictionaries a look-up reads. True when the choice changed."""
+        off = lookup.offNames()
+        entries = [(name, f"{lookup.languageName(language)}: {L(sanskrit, english)}")
+                   for name, language, sanskrit, english in lookup.ordered()]
+        with ChecksDialog(self, _("Dictionaries to use"),
+                          _("The dictionaries of a look-up (Space ticks or clears one):"),
+                          [label for _name, label in entries], [name not in off for name, _label in entries]) as dlg:
+            if dlg.ShowModal() != wx.ID_OK:
+                return False
+            ticked = dlg.ticked()
+        newOff = {name for (name, _label), on in zip(entries, ticked) if not on}
+        if newOff == off:
+            return False
+        if len(newOff) == len(entries):
+            showInfo(self, _("At least one dictionary is needed. The choice was not changed."))
+            return False
+        lookup.setOff(newOff)
+        koshaindex.forget()
+        koshaindex.prepare()                 # the fast index is made again with the chosen dictionaries
+        ui.message(_("Saved. {n} dictionaries are used.").format(n=len(entries) - len(newOff)))
+        return True
+
     # ----- files and folders -----
 
     def openDataFolder(self):
@@ -809,7 +1080,7 @@ class MainFrame(wx.Frame):
     # ----- help -----
 
     def showKeys(self):
-        self.showText(_("Keys"), _(KEYS_HELP))
+        self.showText(_("Keys"), _(KEYS_HELP), key="keys")
 
     def showAbout(self):
         showInfo(self, _("{name} {version}\n\nAn accessible explorer for the texts of ashtadhyayi.com: the sutras of "
@@ -829,16 +1100,13 @@ class MainFrame(wx.Frame):
         for name in ("dhatuWindow", "dictionaryWindow"):
             window = getattr(self, name, None)
             if window is not None:
-                try:
-                    window.Destroy()
-                except RuntimeError:
-                    pass
-        if self.reader:
-            try:
-                self.reader.Destroy()
-            except RuntimeError:
-                pass
-        event.Skip()
+                window.timer.Stop()
+        event.Skip()                         # the tabs are part of this window and close with it
+
+
+def _tabTitle(title):
+    title = " ".join(str(title or "").split())
+    return title if len(title) <= 40 else title[:39] + "…"
 
 
 def _openPath(path):

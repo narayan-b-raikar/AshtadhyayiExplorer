@@ -17,7 +17,7 @@ import zlib
 from . import appstate
 
 INDEX_FILE = "koshaindex.db"
-VERSION = 1
+VERSION = 2
 
 _lock = threading.Lock()
 _ready = False
@@ -32,10 +32,15 @@ def _paths(name):
                   if p.startswith(f"kosha/{name}-") and p.endswith(".json") or p == f"kosha/{name}.json")
 
 
-def _signature():
-    from .lookup import DICTIONARIES
+def _chosen():
+    """The names of the dictionaries in the index: the ones chosen for look-up."""
+    from .lookup import enabled
+    return [name for name, *_rest in enabled()]
+
+
+def _signature(names):
     store = appstate.store
-    return json.dumps([VERSION] + [[p, store.blob(p)] for name, *_rest in DICTIONARIES for p in _paths(name)])
+    return json.dumps([VERSION] + [[name] + [[p, store.blob(p)] for p in _paths(name)] for name in names])
 
 
 def _target():
@@ -63,7 +68,10 @@ def _stored(path):
 
 def _entries(name):
     """(word, [entry text, ...]) of one dictionary, read from its files."""
-    from .lookup import _data, _entryText
+    from .lookup import VERSE_KOSHAS, _data, _entryText, verseEntries
+    if name in VERSE_KOSHAS:                                  # Amarakosha and the others in verses
+        yield from verseEntries(name).items()
+        return
     words = _data(f"kosha/{name}-0.json")
     single = _data(f"kosha/{name}.json")
     if not isinstance(words, dict) and isinstance(single, dict) and isinstance(single.get("words"), dict):
@@ -87,8 +95,7 @@ def _entries(name):
             yield word, [_entryText(text) for text in found]
 
 
-def _build(target, signature):
-    from .lookup import DICTIONARIES
+def _build(target, signature, names):
     temp = target.with_name(target.name + ".tmp")
     if temp.exists():
         temp.unlink()
@@ -96,8 +103,8 @@ def _build(target, signature):
     try:
         connection.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)")
         connection.execute("CREATE TABLE entry (word TEXT, dict TEXT, body BLOB)")
-        _progress[:] = [0, len(DICTIONARIES)]
-        for number, (name, *_rest) in enumerate(DICTIONARIES):
+        _progress[:] = [0, len(names)]
+        for number, name in enumerate(names):
             _progress[0] = number
             rows = ((word, name, zlib.compress("\x1e".join(texts).encode("utf-8"), 6))
                     for word, texts in _entries(name) if isinstance(word, str) and word)
@@ -114,20 +121,23 @@ def _build(target, signature):
 
 
 def _make():
-    global _ready, _connection
+    global _ready, _connection, _names
     target = _target()
     if target is None:
         return
-    signature = _signature()
+    names = _chosen()
+    signature = _signature(names)
     if _stored(target) != signature:
         _close()
-        _build(target, signature)
+        _build(target, signature, names)
     with _lock:
         _connection = _connect(target)
+        _names = set(names)
         _ready = True
 
 
 _connection = None
+_names = set()
 
 
 def _close():
@@ -172,14 +182,17 @@ def progress():
 
 
 def forget():
-    """After a data update: the index is made again."""
+    """After a data update, or when other dictionaries are chosen: the index is made again."""
     _close()
+    from .lookup import forget as forgetVerses
+    forgetVerses()
 
 
 def find(name, word):
-    """The entries of one dictionary for one word, or None when the index is not ready."""
+    """The entries of one dictionary for one word, or None when the index is not ready or does not have
+    the dictionary."""
     with _lock:
-        if not _ready or _connection is None:
+        if not _ready or _connection is None or name not in _names:
             return None
         rows = _connection.execute("SELECT body FROM entry WHERE word = ? AND dict = ?", (word, name)).fetchall()
     entries = []
@@ -188,13 +201,20 @@ def find(name, word):
     return entries
 
 
-def startingWith(prefix, limit):
-    """Head words that start with prefix, or None when the index is not ready."""
+def startingWith(prefix, limit, names=None):
+    """Head words that start with prefix (in the dictionaries names, or all in the index), or None when the
+    index is not ready."""
     with _lock:
         if not _ready or _connection is None:
             return None
-        rows = _connection.execute("SELECT DISTINCT word FROM entry WHERE word >= ? AND word < ? ORDER BY word LIMIT ?",
-                                   (prefix, prefix + "\U0010ffff", limit)).fetchall()
+        if names is not None and not set(names) <= _names:
+            return None
+        query = "SELECT DISTINCT word FROM entry WHERE word >= ? AND word < ?"
+        values = [prefix, prefix + "\U0010ffff"]
+        if names is not None:
+            query += f" AND dict IN ({','.join('?' * len(names))})"
+            values += list(names)
+        rows = _connection.execute(query + " ORDER BY word LIMIT ?", values + [limit]).fetchall()
     return [word for (word,) in rows]
 
 
