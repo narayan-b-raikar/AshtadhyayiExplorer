@@ -463,7 +463,7 @@ class DhatuSearchPanel(SearchPanel):
 
 class DictionaryPanel(SearchPanel):
     """Look a word up in all the dictionaries: a line for each dictionary that has it, its entries in the
-    details. Sanskrit dictionaries come first, then Kannada, Hindi and English."""
+    details. Sanskrit dictionaries come first, then Hindi, English and Kannada."""
 
     historyKey = "lookupHistory"
 

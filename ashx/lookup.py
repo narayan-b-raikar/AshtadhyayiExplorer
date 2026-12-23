@@ -10,7 +10,8 @@ The dictionaries of ashtadhyayi.com come in three shapes:
 - a dictionary in verses: {"data": [{"num", "text", "words": [{word, linga, artha, synonyms}]}]} (Amarakosha,
   Halayudha, Vaijayanti). A word there is shown with its gender, meaning, synonyms and the verse.
 
-The meanings are shown by language: the Sanskrit dictionaries first, then Kannada, Hindi and English.
+The meanings are shown in this order: Shabdakalpadruma, Vachaspatyam and Bharati kosha first, then the koshas
+(Amarakosha, Halayudha ...), then the Hindi dictionaries (Apte first), then the English ones; Kannada after them.
 The German, French and Latin dictionaries are not used until they are chosen (View, Dictionaries to use).
 """
 
@@ -21,14 +22,14 @@ from .i18n import L
 from .markup import plain
 from .translit import toDevanagari
 
-# The languages the meanings are written in, in the order they are shown: Sanskrit first, then
-# Kannada, Hindi and English; the dictionaries from English to Sanskrit, German, French and Latin last.
+# The languages the meanings are written in, in the order they are shown: Sanskrit first, then Hindi,
+# then English and English to Sanskrit; Kannada after them, and German, French and Latin last.
 LANGUAGES = (
     ("sa", "संस्कृतम्", "Sanskrit"),
-    ("kn", "कन्नडम्", "Kannada"),
     ("hi", "हिन्दी", "Hindi"),
     ("en", "आङ्ग्लम्", "English"),
     ("ensa", "आङ्ग्लात् संस्कृतम्", "English to Sanskrit"),
+    ("kn", "कन्नडम्", "Kannada"),
     ("de", "जर्मन्", "German"),
     ("fr", "फ्रेञ्च्", "French"),
     ("la", "लॅटिन्", "Latin"),
@@ -38,15 +39,18 @@ LANGUAGES = (
 OFF_BY_DEFAULT = ("de", "fr", "la")
 
 # (name of the files, language of the meanings, Sanskrit name, English name)
+# Within a language the meanings are shown in this order. The Sanskrit ones: Shabdakalpadruma,
+# Vachaspatyam and Bharati kosha first, then the koshas (Amarakosha, Halayudha, Vaijayanti,
+# Abhidhanaratnamala), then Kridantarupamala. Hindi: Apte first, then any other Hindi dictionary.
 DICTIONARIES = (
     ("skd", "sa", "शब्दकल्पद्रुमः", "Shabdakalpadruma"),
     ("vcp", "sa", "वाचस्पत्यम्", "Vachaspatyam"),
+    ("bharati", "sa", "भारतीकोशः", "Bharati kosha"),
     ("amara", "sa", "अमरकोशः", "Amarakosha"),
     ("halayudha", "sa", "हलायुधकोशः", "Halayudha kosha"),
     ("yaadavakosha", "sa", "वैजयन्ती", "Vaijayanti (Yadavaprakasha)"),
     ("armh", "sa", "अभिधानरत्नमाला", "Abhidhanaratnamala (Cologne)"),
     ("krm", "sa", "कृदन्तरूपमाला", "Kridantarupamala"),
-    ("bharati", "sa", "भारतीकोशः", "Bharati kosha"),
     ("skk", "kn", "शब्दार्थकौस्तुभः", "Shabdartha Kaustubha"),
     ("aptehindi", "hi", "आप्टे", "Apte"),
     ("abhyankar", "en", "व्याकरणकोशः (अभ्यङ्करः)", "Abhyankar, grammar terms"),
@@ -316,7 +320,7 @@ def _slowFind(name, form):
 
 def lookup(word, dictionaries=None):
     """[(dictionary name, language name, [entry, ...], number of entries)] for the dictionaries that have the word,
-    Sanskrit dictionaries first, then Kannada, Hindi and English. dictionaries: which ones (the chosen ones)."""
+    in the order of ordered(): Sanskrit, Hindi, English, Kannada. dictionaries: which ones (the chosen ones)."""
     results = []
     fast = koshaindex.ready()
     for name, language, sanskrit, english in ordered(enabled() if dictionaries is None else dictionaries):

@@ -72,7 +72,7 @@ Finding
 Ctrl+E: search everywhere (sutras, dhatus, words, pratyaharas, ganas and more)
 Ctrl+Shift+E: search the commentaries on the sutras
 Ctrl+K: the Dictionaries tab: look a word up in the dictionaries, the Amarakosha, Halayudha and Vaijayanti
-among them. A line for each dictionary that has the word (Sanskrit first, then Kannada, Hindi and English),
+among them. A line for each dictionary that has the word (Sanskrit first, then Hindi, English and Kannada),
 the entries of the selected dictionary, then the search box: after reading the entries, Tab goes to the box
 for the next word (Alt+S goes there from anywhere in the tab). Enter on a dictionary goes to its entries;
 there Alt+Down and Alt+Up go to the next or previous dictionary. Alt+T shows all of them in a reading tab.

@@ -55,10 +55,11 @@ downloads only the files that changed on ashtadhyayi.com.
   its gender, meaning, synonyms and verse (अमर (पुंलिङ्गम्): देवः, its पर्यायाः, and 1.1.7 with the
   verse). A word that is not found gives the words that start like it. The dictionaries are put into
   an index of about 250 MB in the data folder once (about 40 seconds, in the background); after that a
-  look-up is instant. The meanings come by language: Sanskrit first (Shabdakalpadruma, Vachaspatyam,
-  Amarakosha, Halayudha, Vaijayanti, Abhidhanaratnamala, Kridantarupamala, Bharati kosha), then Kannada
-  (Shabdartha Kaustubha), Hindi (Apte), English (Abhyankar, Apte, Monier-Williams, Macdonell, Wilson
-  and others) and English to Sanskrit. The German, French and Latin dictionaries are used only when
+  look-up is instant. The meanings come in this order: Shabdakalpadruma, Vachaspatyam and Bharati
+  kosha first, then the koshas (Amarakosha, Halayudha, Vaijayanti, Abhidhanaratnamala), then
+  Kridantarupamala, then Hindi (Apte first, then any other Hindi dictionary), then English (Abhyankar,
+  Apte, Monier-Williams, Macdonell, Wilson and others) and English to Sanskrit, then Kannada (Shabdartha
+  Kaustubha). The German, French and Latin dictionaries are used only when
   they are chosen in View, Dictionaries to use (Alt+H in the Dictionaries tab). Alt+Down and Alt+Up
   go from one dictionary to the next.
 - Your own bookmarks and study notes.
