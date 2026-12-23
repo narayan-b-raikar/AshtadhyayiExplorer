@@ -1,6 +1,7 @@
 # Changelog
 
-## 1.2.0 - 2026-12-23 (not yet released)
+## 1.5.0 - 2026-12-23
+* A release on GitHub comes with the installer and a zip of the program, built from its tag.
 * The Explorer and its tabs are one window: the reading tab, the Dhatu search, the Dictionaries and
   the keys open as tabs beside the list (F6 moves between the list and the tab, Ctrl+Tab between the
   tabs, Ctrl+W closes a tab).

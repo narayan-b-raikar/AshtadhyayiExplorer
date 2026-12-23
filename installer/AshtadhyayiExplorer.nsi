@@ -1,6 +1,6 @@
 ; Installer of Ashtadhyayi Explorer. Build it with build_installer.cmd, which first builds the program
 ; (dist\AshtadhyayiExplorer) with build_exe.bat, then runs:
-;     makensis /DVERSION=1.2.0 installer\AshtadhyayiExplorer.nsi
+;     makensis /DVERSION=1.5.0 installer\AshtadhyayiExplorer.nsi
 ;
 ; It installs for the person who runs it, in their own folder (no administrator rights are needed), so
 ; the program can keep its settings, bookmarks, notes and the texts in the data folder next to itself.
@@ -12,7 +12,7 @@ Unicode true
 !include "LogicLib.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.2.0"
+  !define VERSION "1.5.0"
 !endif
 !define APPNAME "Ashtadhyayi Explorer"
 !define EXE "AshtadhyayiExplorer.exe"

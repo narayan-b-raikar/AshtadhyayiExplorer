@@ -140,8 +140,13 @@ program runs from the source; `tools\fetch_data.py` brings it up to date.
 - `build_exe.bat` installs PyInstaller and builds the program folder
   `dist\AshtadhyayiExplorer\AshtadhyayiExplorer.exe` (without the texts).
 - `build_installer.cmd` runs `build_exe.bat`, then makes the installer
-  `dist\AshtadhyayiExplorer-1.2.0-setup.exe` from `installer\AshtadhyayiExplorer.nsi`. It needs
+  `dist\AshtadhyayiExplorer-1.5.0-setup.exe` from `installer\AshtadhyayiExplorer.nsi`. It needs
   [NSIS 3](https://nsis.sourceforge.io) on the computer. The version comes from `ashx\__init__.py`.
+- On GitHub, publishing a release (with a tag such as V1.5.0) builds the program from that tag and adds
+  `AshtadhyayiExplorer-<version>-setup.exe` and `AshtadhyayiExplorer-<version>-windows.zip` to the
+  release after a few minutes. For a release that was published without them, run the workflow
+  "Windows check and build" by hand (Actions, Run workflow) with the release's tag. Set the version in
+  `ashx\__init__.py` before making the release.
 
 The installer needs no administrator rights: it installs for the person who runs it, in
 `%LOCALAPPDATA%\Programs\AshtadhyayiExplorer`, with shortcuts in the Start menu (and on the desktop
