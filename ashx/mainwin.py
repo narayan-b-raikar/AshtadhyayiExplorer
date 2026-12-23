@@ -408,6 +408,9 @@ class MainFrame(wx.Frame):
                     self.tabs.DeletePage(index)
             if self.tabs.GetPageCount() == 0:
                 self._showTabs(False)
+            # Windows gives the focus to the tab that is shown next; the list keeps it
+            if not self.closing and self.focusedPane() is not None:
+                self.focusExplorer()
         except RuntimeError:
             pass                                # the window closed meanwhile
 
