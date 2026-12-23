@@ -43,6 +43,16 @@ def focus():
     return wx.Window.FindFocus()
 
 
+def describe(window):
+    if window is None:
+        return "nothing"
+    names = []
+    while window is not None and len(names) < 4:
+        names.append(f"{type(window).__name__}({window.GetName()})")
+        window = window.GetParent()
+    return " in ".join(names)
+
+
 def press(key, ctrl=False, shift=False, alt=False):
     """A real key press, through the system (wx.UIActionSimulator)."""
     modifiers = (wx.MOD_CONTROL if ctrl else 0) | (wx.MOD_SHIFT if shift else 0) | (wx.MOD_ALT if alt else 0)
@@ -146,7 +156,8 @@ def steps(frame):
         check(frame.currentTab() is dictionary, "Ctrl+Tab goes to the next tab")
         press(ord("W"), ctrl=True)
         yield 0.6
-        check(frame.tabs.GetPageCount() == 1 and focus() is frame.list, "Ctrl+W closes the tab; the list has the focus")
+        check(frame.tabs.GetPageCount() == 1, "Ctrl+W closes the tab")
+        check(focus() is frame.list, f"after Ctrl+W the list has the focus (it is on {describe(focus())})")
         frame.focusTab(frame.reader)
         yield 0.3
         press(wx.WXK_ESCAPE)
@@ -188,6 +199,7 @@ def steps(frame):
     dialog._setAll(True)
     check(dialog.ticked() == [True, True], "Tick all ticks all")
     dialog.Destroy()
+    yield 0.5
     check(len(wx.GetTopLevelWindows()) == 1, "still one window")
 
 
