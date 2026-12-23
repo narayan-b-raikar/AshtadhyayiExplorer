@@ -2,4 +2,4 @@
 # License: GNU General Public License v3 (GPL-3.0)
 
 NAME = "Ashtadhyayi Explorer"
-VERSION = "1.5.0"
+VERSION = "1.5.1"

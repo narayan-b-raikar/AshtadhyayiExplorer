@@ -28,15 +28,15 @@ for code, expected in (("P", "पुंलिङ्गम्"), ("PN", "पु�
     check(lookup.lingaName(code) == expected, f"gender {code!r} is {expected!r}")
 
 
-# The order of the meanings: Shabdakalpadruma, Vachaspatyam, Bharati kosha, the koshas, then Hindi
-# (Apte first), English, English to Sanskrit, Kannada, and German, French, Latin last.
+# The order of the meanings: Shabdakalpadruma, Vachaspatyam, Bharati kosha, the koshas, then Kannada,
+# Hindi (Apte first), English, English to Sanskrit, and German, French, Latin last.
 order = [name for name, *_rest in lookup.ordered()]
 check(order[:7] == ["skd", "vcp", "bharati", "amara", "halayudha", "yaadavakosha", "armh"],
       "Shabdakalpadruma, Vachaspatyam, Bharati kosha, then the koshas come first")
 languages = [language for _name, language, *_rest in lookup.ordered()]
 firsts = [code for i, code in enumerate(languages) if code not in languages[:i]]
-check(firsts == ["sa", "hi", "en", "ensa", "kn", "de", "fr", "la"],
-      "Sanskrit, then Hindi, English, English to Sanskrit, Kannada, then German, French, Latin")
+check(firsts == ["sa", "kn", "hi", "en", "ensa", "de", "fr", "la"],
+      "Sanskrit, then Kannada, Hindi, English, English to Sanskrit, then German, French, Latin")
 check(order[languages.index("hi")] == "aptehindi", "Apte is the first Hindi dictionary")
 
 

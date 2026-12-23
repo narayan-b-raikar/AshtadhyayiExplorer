@@ -11,7 +11,7 @@ The dictionaries of ashtadhyayi.com come in three shapes:
   Halayudha, Vaijayanti). A word there is shown with its gender, meaning, synonyms and the verse.
 
 The meanings are shown in this order: Shabdakalpadruma, Vachaspatyam and Bharati kosha first, then the koshas
-(Amarakosha, Halayudha ...), then the Hindi dictionaries (Apte first), then the English ones; Kannada after them.
+(Amarakosha, Halayudha ...), then Kannada, then the Hindi dictionaries (Apte first), then the English ones.
 The German, French and Latin dictionaries are not used until they are chosen (View, Dictionaries to use).
 """
 
@@ -22,14 +22,14 @@ from .i18n import L
 from .markup import plain
 from .translit import toDevanagari
 
-# The languages the meanings are written in, in the order they are shown: Sanskrit first, then Hindi,
-# then English and English to Sanskrit; Kannada after them, and German, French and Latin last.
+# The languages the meanings are written in, in the order they are shown: Sanskrit first, then Kannada,
+# Hindi, English and English to Sanskrit; German, French and Latin last.
 LANGUAGES = (
     ("sa", "संस्कृतम्", "Sanskrit"),
+    ("kn", "कन्नडम्", "Kannada"),
     ("hi", "हिन्दी", "Hindi"),
     ("en", "आङ्ग्लम्", "English"),
     ("ensa", "आङ्ग्लात् संस्कृतम्", "English to Sanskrit"),
-    ("kn", "कन्नडम्", "Kannada"),
     ("de", "जर्मन्", "German"),
     ("fr", "फ्रेञ्च्", "French"),
     ("la", "लॅटिन्", "Latin"),
@@ -376,7 +376,7 @@ def _slowFind(name, form):
 
 def lookup(word, dictionaries=None):
     """[(dictionary name, language name, [entry, ...], number of entries)] for the dictionaries that have the word,
-    in the order of ordered(): Sanskrit, Hindi, English, Kannada. dictionaries: which ones (the chosen ones)."""
+    in the order of ordered(): Sanskrit, Kannada, Hindi, English. dictionaries: which ones (the chosen ones)."""
     results = []
     fast = koshaindex.ready()
     for name, language, sanskrit, english in ordered(enabled() if dictionaries is None else dictionaries):
