@@ -57,11 +57,12 @@ downloads only the files that changed on ashtadhyayi.com.
   an index of about 250 MB in the data folder once (about 40 seconds, in the background); after that a
   look-up is instant. The meanings come in this order: Shabdakalpadruma, Vachaspatyam and Bharati
   kosha first, then the koshas (Amarakosha, Halayudha, Vaijayanti, Abhidhanaratnamala), then
-  Kridantarupamala, then Hindi (Apte first, then any other Hindi dictionary), then English (Abhyankar,
-  Apte, Monier-Williams, Macdonell, Wilson and others) and English to Sanskrit, then Kannada (Shabdartha
-  Kaustubha). The German, French and Latin dictionaries are used only when
+  Kridantarupamala, then Kannada (Shabdartha Kaustubha), then Hindi (Apte first, then any other Hindi
+  dictionary), then English (Abhyankar, Apte, Monier-Williams, Macdonell, Wilson and others) and English
+  to Sanskrit. The German, French and Latin dictionaries are used only when
   they are chosen in View, Dictionaries to use (Alt+H in the Dictionaries tab). Alt+Down and Alt+Up
-  go from one dictionary to the next.
+  in the list or the entries, or Ctrl+PageDown and Ctrl+PageUp anywhere in the tab, go to the next or
+  previous dictionary: its entries get the focus, and its name and first line are spoken at once.
 - Home in the order of the website's menu, with the commentaries as books, the sutras by kind, every
   word of the sutras and the sutras in the orders of the Kaumudis and other books. Noun forms show
   their prakriya step by step (Ctrl+R lists its sutras).
@@ -93,7 +94,8 @@ Gurmukhi, Oriya or IAST (View, Script). The menus can be in English or Sanskrit 
 | Ctrl+Shift+E | Search the commentaries |
 | Ctrl+K | The Dictionaries tab; in the details box and the reading tab, it looks up the word at the cursor |
 | Alt+S, Alt+R, Alt+D | In the Dhatu search and Dictionaries tabs: the search box, the results, the details. Escape goes back where you came from and keeps the results |
-| Alt+Down, Alt+Up | In the details of a search: the next or previous result (in the Dictionaries, the next dictionary) |
+| Alt+Down, Alt+Up | In the results or details of a search: the next or previous result (in the Dictionaries, the next dictionary), read at once |
+| Ctrl+PageDown, Ctrl+PageUp | The same from anywhere in the Dhatu search or Dictionaries tab |
 | Ctrl+I | Where am I: the place and the number of the item |
 | Ctrl+1 to Ctrl+6 | Sutras, dhatus, noun forms, krit suffixes, ganapatha, dictionaries |
 | Ctrl+F, Ctrl+Shift+F | Filter the list, show all again |
@@ -140,7 +142,7 @@ program runs from the source; `tools\fetch_data.py` brings it up to date.
 - `build_exe.bat` installs PyInstaller and builds the program folder
   `dist\AshtadhyayiExplorer\AshtadhyayiExplorer.exe` (without the texts).
 - `build_installer.cmd` runs `build_exe.bat`, then makes the installer
-  `dist\AshtadhyayiExplorer-1.5.0-setup.exe` from `installer\AshtadhyayiExplorer.nsi`. It needs
+  `dist\AshtadhyayiExplorer-1.5.1-setup.exe` from `installer\AshtadhyayiExplorer.nsi`. It needs
   [NSIS 3](https://nsis.sourceforge.io) on the computer. The version comes from `ashx\__init__.py`.
 - On GitHub, publishing a release (with a tag such as V1.5.0) builds the program from that tag and adds
   `AshtadhyayiExplorer-<version>-setup.exe` and `AshtadhyayiExplorer-<version>-windows.zip` to the

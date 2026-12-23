@@ -7,12 +7,13 @@ They are tabs beside the Explorer list, not windows of their own: F6 goes betwee
 Ctrl+Tab to the next tab, Ctrl+W closes the tab. Both are laid out the same way, in the order Tab goes
 through them:
 1. the results (each result in one line; arrows move, the details follow),
-2. the details of the selected result (a read-only text to read line by line; Alt+Down and Alt+Up
-   show the next or previous result there),
+2. the details of the selected result (a read-only text to read line by line),
 3. the search box (Enter searches; the words searched before are in its list, Alt+Down opens it), so
    after reading a result the next Tab is the box for the next search,
 4. the Search button and the buttons of the tab.
 Alt+S, Alt+R and Alt+D go to the search box, the results and the details from anywhere in the tab.
+Alt+Down and Alt+Up (in the results or the details) and Ctrl+PageDown and Ctrl+PageUp (anywhere in the
+tab) show the next or previous result in the details and speak it with the start of its text.
 After a search the results get the focus and the number of results and the first one are spoken.
 Escape goes back to the place the tab was opened from and keeps the results; Ctrl+D or Ctrl+K comes back.
 
@@ -207,19 +208,27 @@ class SearchPanel(wx.Panel):
         copyAndSay(self.details.GetValue())
 
     def stepResult(self, direction):
-        """Alt+Down and Alt+Up in the details: the next or previous result, read in the same place."""
+        """The next (+1) or previous (-1) result, from the results or the details (Alt+Down, Alt+Up) or
+        from anywhere in the tab (Ctrl+PageDown, Ctrl+PageUp). The details get the focus at their start,
+        and the result and the start of its text are spoken at once, so one key press reads the next
+        dictionary without going through the list."""
         if not self.items:
             ui.message(_("No results."))
             return
         index = self.results.GetSelection() + direction
         if not 0 <= index < len(self.items):
-            ui.message(_("No more results."))
+            ui.message(_("This is the last result.") if direction > 0 else _("This is the first result."))
             return
         self.results.SetSelection(index)
         self.showDetail()
         self.details.SetFocus()
         self.details.SetInsertionPoint(0)
-        ui.message(self.results.GetStringSelection())
+        self.details.ShowPosition(0)
+        line = self.results.GetStringSelection()
+        first = next((l.strip() for l in self.details.GetValue().split("\n") if l.strip()), "")
+        if len(first) > 160:
+            first = first[:159] + "…"
+        ui.message(f"{line}. {first}" if first and first != line else line)
 
     def search(self):
         text = self.box.GetValue().strip()
@@ -320,8 +329,11 @@ class SearchPanel(wx.Panel):
         if alt and not event.ShiftDown() and key in self._mnemonics:
             self._mnemonics[key]()
             return
-        if alt and not event.ShiftDown() and key in (wx.WXK_DOWN, wx.WXK_UP) and focus is self.details:
+        if alt and not event.ShiftDown() and key in (wx.WXK_DOWN, wx.WXK_UP) and focus in (self.details, self.results):
             self.stepResult(1 if key == wx.WXK_DOWN else -1)
+            return
+        if ctrl and not event.ShiftDown() and key in (wx.WXK_PAGEDOWN, wx.WXK_PAGEUP):
+            self.stepResult(1 if key == wx.WXK_PAGEDOWN else -1)
             return
         if key in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and focus is self.results:
             self.activate()
@@ -463,7 +475,7 @@ class DhatuSearchPanel(SearchPanel):
 
 class DictionaryPanel(SearchPanel):
     """Look a word up in all the dictionaries: a line for each dictionary that has it, its entries in the
-    details. Sanskrit dictionaries come first, then Hindi, English and Kannada."""
+    details. Sanskrit dictionaries come first, then Kannada, Hindi and English."""
 
     historyKey = "lookupHistory"
 

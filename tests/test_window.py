@@ -151,6 +151,22 @@ def steps(frame):
         yield 0.4
         check(dictionary.results.GetSelection() == before + 1 and focus() is dictionary.details,
               "Alt+Down in the details shows the next dictionary")
+        press(wx.WXK_PAGEUP, ctrl=True)
+        yield 0.4
+        check(dictionary.results.GetSelection() == before and focus() is dictionary.details,
+              "Ctrl+PageUp goes back to the previous dictionary")
+        dictionary.results.SetFocus()
+        yield 0.2
+        press(wx.WXK_DOWN, alt=True)
+        yield 0.4
+        check(dictionary.results.GetSelection() == before + 1 and focus() is dictionary.details,
+              f"Alt+Down in the list shows the next dictionary's entries (focus on {describe(focus())})")
+        dictionary.box.SetFocus()
+        yield 0.2
+        press(wx.WXK_PAGEDOWN, ctrl=True)
+        yield 0.4
+        check(dictionary.results.GetSelection() == before + 2 and focus() is dictionary.details,
+              "Ctrl+PageDown in the search box shows the next dictionary")
         press(wx.WXK_ESCAPE)
         yield 0.4
         check(focus() is frame.reader._text, "Escape goes back to the reading tab it came from")

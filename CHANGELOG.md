@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.1 - 2026-12-24
+* The Kannada dictionary (Shabdartha Kaustubha) comes right after the Sanskrit ones, before Hindi.
+* Moving between dictionaries is quicker: Alt+Down and Alt+Up work in the list of dictionaries too, and
+  Ctrl+PageDown and Ctrl+PageUp work anywhere in the tab. The entries get the focus, and the name of the
+  dictionary is spoken with the first line of its entry. At the ends it says this is the first or last.
+
 ## 1.5.0 - 2026-12-23
 * A release on GitHub comes with the installer and a zip of the program, built from its tag.
 * The Explorer and its tabs are one window: the reading tab, the Dhatu search, the Dictionaries and
