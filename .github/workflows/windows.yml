@@ -4,17 +4,32 @@ on:
   push:
     branches: ["**"]
   pull_request:
+  # Publishing a release on GitHub builds the program from its tag and adds the installer and a zip of
+  # the program folder to the release.
+  release:
+    types: [published]
+  # Run it by hand (Actions, Windows check and build, Run workflow) with the tag of a release, such as
+  # V1.5.0, to add the files to a release that was published without them.
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag of the release to add the installer and the zip to (empty: only build)"
+        required: false
+        default: ""
 
 jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 40
+    permissions:
+      contents: write
     env:
       PYTHONUTF8: "1"
       PYTHONIOENCODING: "utf-8"
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -37,8 +52,35 @@ jobs:
           Start-Sleep -Seconds 15
           if ($p.HasExited) { Write-Error "The program stopped at start (exit code $($p.ExitCode))"; exit 1 }
           Stop-Process -Id $p.Id
+      - name: Build the installer and the zip
+        shell: pwsh
+        run: |
+          $version = (python -c "import ashx; print(ashx.VERSION)").Trim()
+          $makensis = (Get-Command makensis -ErrorAction SilentlyContinue).Source
+          if (-not $makensis) { $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe" }
+          if (-not (Test-Path $makensis)) {
+            choco install nsis -y --no-progress
+            $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          }
+          & $makensis /V2 "/DVERSION=$version" installer\AshtadhyayiExplorer.nsi
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Compress-Archive -Path dist\AshtadhyayiExplorer -DestinationPath "dist\AshtadhyayiExplorer-$version-windows.zip"
+          Get-ChildItem dist\AshtadhyayiExplorer-$version-* | ForEach-Object { "$($_.Name) $([math]::Round($_.Length / 1MB, 1)) MB" }
       - uses: actions/upload-artifact@v4
         with:
           name: AshtadhyayiExplorer-windows
-          path: dist/AshtadhyayiExplorer
+          path: |
+            dist/AshtadhyayiExplorer-*-setup.exe
+            dist/AshtadhyayiExplorer-*-windows.zip
           retention-days: 14
+      - name: Add the installer and the zip to the release
+        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          $files = Get-ChildItem dist\AshtadhyayiExplorer-*-setup.exe, dist\AshtadhyayiExplorer-*-windows.zip | ForEach-Object FullName
+          gh release upload $env:TAG @files --clobber --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "Added to release $($env:TAG):"; $files

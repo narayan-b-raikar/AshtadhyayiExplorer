@@ -21,7 +21,7 @@ set "PY=python"
 py -3 --version >nul 2>&1 && set "PY=py -3"
 set "VERSION="
 for /f "usebackq delims=" %%v in (`%PY% -c "import ashx; print(ashx.VERSION)"`) do set "VERSION=%%v"
-if not defined VERSION set "VERSION=1.2.0"
+if not defined VERSION set "VERSION=1.5.0"
 
 echo Building the installer, version %VERSION%.
 "%MAKENSIS%" /V2 /DVERSION=%VERSION% installer\AshtadhyayiExplorer.nsi || goto :error
