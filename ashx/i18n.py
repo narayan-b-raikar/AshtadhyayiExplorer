@@ -46,6 +46,10 @@ SANSKRIT = {
     "&Script": "&लिपिः", "&Western digits (0-9)": "&पाश्चात्त्याङ्काः (0-9)",
     "&Settings...\tCtrl+,": "&विन्यासाः...\tCtrl+,", "Open the &error log": "&दोषपत्रम् उद्घाटय",
     "&Keys\tF1": "&कुञ्जिकाः\tF1", "&About": "&परिचयः",
+    # the menus of the Applications key
+    "&Copy the selected text\tCtrl+C": "वृतं पाठं प्रतिलिख\tCtrl+C", "Select &all\tCtrl+A": "सर्वं वृणु\tCtrl+A",
+    "Add a &bookmark\tCtrl+B": "स्मृतिचिह्नं योजय\tCtrl+B",
+    "Remove the &bookmark\tCtrl+B": "स्मृतिचिह्नं निष्कासय\tCtrl+B",
     # words
     "Home": "मुखपृष्ठम्", "Details": "विवरणम्", "Items": "विषयाः", "Loading...": "आनीयते...",
     "Empty": "रिक्तम्", "Settings": "विन्यासाः", "OK": "अस्तु", "Cancel": "निरस्य", "Close": "पिधेहि",

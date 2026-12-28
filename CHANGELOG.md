@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.0 - unreleased
+* The Applications key, Shift+F10 and the right mouse button open a menu of what can be done, wherever you
+  are: in the Explorer list (open, reading tab, website, references, prakriya, bookmark, note, copy, up,
+  filter), in the details box and in the results and the details of the Dhatu search and the Dictionaries,
+  in the steps of a prakriya, in the list of dictionaries to use and on the tabs. Before, only the reading
+  tab had one; the lists had none.
+* The menu opens at the selected line or the cursor. A right click selects the line under the pointer first.
+* The menu of the reading tab also has Copy the selected text and Select all.
+
 ## 1.5.1 - 2026-12-24
 * The Kannada dictionary (Shabdartha Kaustubha) comes right after the Sanskrit ones, before Hindi.
 * Moving between dictionaries is quicker: Alt+Down and Alt+Up work in the list of dictionaries too, and

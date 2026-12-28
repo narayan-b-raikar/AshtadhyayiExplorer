@@ -10,6 +10,8 @@ focus. Ctrl+Enter accepts a form from any field, Escape cancels.
 import ui
 import wx
 
+from . import ctxmenu
+
 APP = "Ashtadhyayi Explorer"
 
 
@@ -31,12 +33,18 @@ def confirm(parent, message):
     return wx.MessageBox(message, APP, wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION, parent) == wx.YES
 
 
+def _copy(text):
+    from .common import copyAndSay
+    copyAndSay(text)
+
+
 def pickOne(parent, prompt, choices, selection=0, title=None):
     """Let the user choose one entry. Returns its index, or None when cancelled."""
     if not choices:
         return None
     with wx.SingleChoiceDialog(parent, prompt, title or APP, list(choices)) as dlg:
         dlg.SetSelection(max(0, min(selection, len(choices) - 1)))
+        ctxmenu.forChoices(dlg, _copy)
         if dlg.ShowModal() != wx.ID_OK:
             return None
         return dlg.GetSelection()
@@ -177,12 +185,22 @@ class StepsDialog(wx.Dialog):
         self.SetSizer(sizer)
         self._go.Bind(wx.EVT_BUTTON, lambda e: self.goToSelected())
         self.list.Bind(wx.EVT_LISTBOX_DCLICK, lambda e: self.goToSelected())
+        ctxmenu.bind(self.list, self.stepMenu)
         copy.Bind(wx.EVT_BUTTON, lambda e: self.copyAll())
         self.SetEscapeId(wx.ID_CANCEL)
         if lines:
             self.list.SetSelection(0)
         self.list.SetFocus()
         self.CentreOnParent()
+
+    def stepMenu(self):
+        """The menu of the Applications key on a step."""
+        from .common import copyAndSay
+        index = self.list.GetSelection()
+        return [(_("&Go to the sutra") + "\tEnter", self.goToSelected,
+                 0 <= index < len(self.lines) and bool(self.lines[index][1])), None,
+                (_("&Copy this line"), lambda: copyAndSay(self.list.GetStringSelection()), index >= 0),
+                (_("Copy &all"), self.copyAll)]
 
     def goToSelected(self):
         index = self.list.GetSelection()
@@ -244,11 +262,27 @@ class ChecksDialog(wx.Dialog):
         buttons.Realize()
         sizer.Add(buttons, 0, wx.ALL | wx.EXPAND, 8)
         self.SetSizer(sizer)
+        ctxmenu.bind(control, self.tickMenu)
         tickAll.Bind(wx.EVT_BUTTON, lambda e: self._setAll(True))
         clearAll.Bind(wx.EVT_BUTTON, lambda e: self._setAll(False))
         self.SetEscapeId(wx.ID_CANCEL)
         control.SetFocus()
         self.CentreOnParent()
+
+    def tickMenu(self):
+        """The menu of the Applications key: tick or clear the selected entry, or all."""
+        index = self._list.GetFirstSelected() if self._list is not None else self._checks.GetSelection()
+        ticked = 0 <= index < len(self._labels) and self.ticked()[index]
+        return [(_("&Clear this one") + "\tSpace" if ticked else _("&Tick this one") + "\tSpace",
+                 lambda: self._set(index, not ticked), index >= 0), None,
+                (_("Tick &all"), lambda: self._setAll(True)), (_("C&lear all"), lambda: self._setAll(False))]
+
+    def _set(self, index, on):
+        if self._list is not None:
+            self._list.CheckItem(index, on)
+        else:
+            self._checks.Check(index, on)
+        ui.message(_("Ticked.") if on else _("Cleared."))
 
     def _setAll(self, on):
         for index in range(len(self._labels)):
