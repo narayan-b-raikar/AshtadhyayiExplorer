@@ -28,6 +28,7 @@ koshaindex.prepare = lambda: None
 copied = []
 for module in (common, mainwin, searchwin):
     module.copyAndSay = copied.append
+menuprobe.orLeaveOut()
 
 failures = []
 
