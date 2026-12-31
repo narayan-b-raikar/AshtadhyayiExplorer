@@ -7,6 +7,7 @@ import ctypes
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -316,7 +317,13 @@ def twoFolders():
     check(not registry() - keys or not [k for k in registry() - keys if FOLDER in k], f"nor in the registry {sorted(registry() - keys)[:10]}")
     check(not ROAMING.exists(), "nor in APPDATA")
     log = moved / "data" / "errors.log"
-    check(not log.exists(), f"no error was written {log.read_text(encoding='utf-8')[:1500] if log.exists() else ''}")
+    entries = re.split(r"(?m)^(?=\[\d{4}-)", log.read_text(encoding="utf-8")) if log.exists() else []
+    # the look for new texts can fail on a build machine: GitHub limits the questions from one address
+    offline = [e for e in entries if "Could not reach GitHub" in e.split("\n", 1)[0]]
+    if offline:
+        print("     GitHub did not answer the look for new texts:", offline[0].split("\n", 1)[0])
+    wrong = [e for e in entries if e.strip() and e not in offline]
+    check(not wrong, f"no error of the program was written {wrong[:2]}")
     return moved, two
 
 
