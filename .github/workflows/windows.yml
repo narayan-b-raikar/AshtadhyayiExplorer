@@ -46,14 +46,7 @@ jobs:
       - name: Applications key, Shift+F10 and right click
         run: python tests/test_context_menus.py
       - name: Export to Word and PDF
-        run: python tests/test_export.py samples
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: export-samples
-          path: samples
-          if-no-files-found: ignore
-          retention-days: 5
+        run: python tests/test_export.py
       - name: Build the program
         run: >
           python -m PyInstaller --noconfirm --clean --log-level WARN --windowed --name AshtadhyayiExplorer

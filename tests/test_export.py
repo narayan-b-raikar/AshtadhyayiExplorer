@@ -254,8 +254,10 @@ def dialogs(wx):
         exporting.blocks = slow
         spoken.clear()
         plan.update(format=0, scope=0, path=str(work / "stopped.docx"))
-        frame.exportTexts()
+        wx.CallAfter(frame.exportTexts)
         yield 6
+        box = next((w for w in wx.GetTopLevelWindows() if isinstance(w, exportwin.WorkDialog)), None)
+        check(box is not None and wx.Window.FindFocus() is box.button, "a window with the progress has the focus")
         wx.UIActionSimulator().Char(wx.WXK_ESCAPE)
         for _turn in range(20):
             yield 0.5

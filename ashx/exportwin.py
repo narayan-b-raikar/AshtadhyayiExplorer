@@ -116,14 +116,39 @@ def write(path, title, keys, chosen, chapter=(), notes=True, pdf=False, progress
         export.writeWord(path, title, blocks, language=language, cancelled=cancelled)
 
 
+class WorkDialog(wx.Dialog):
+    """What is being made, how far it is, and a button to stop it (Escape too). It stays until the work has ended."""
+
+    def __init__(self, parent, title, text, stop):
+        super().__init__(parent, title=title, size=(520, 220))
+        self._stop = stop
+        self.text = wx.StaticText(self, label=text, size=(480, 60))
+        self.gauge = wx.Gauge(self, range=1000)
+        self.button = wx.Button(self, wx.ID_CANCEL, label=_("&Stop"))
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        sizer.Add(self.text, 1, wx.EXPAND | wx.ALL, 12)
+        sizer.Add(self.gauge, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 12)
+        sizer.Add(self.button, 0, wx.ALIGN_CENTRE | wx.ALL, 12)
+        self.SetSizer(sizer)
+        self.SetEscapeId(wx.ID_CANCEL)
+        self.button.Bind(wx.EVT_BUTTON, self._onStop)
+        self.Bind(wx.EVT_CLOSE, self._onStop)
+        self.button.SetFocus()
+        self.CentreOnParent()
+
+    def _onStop(self, _event):
+        if not self._stop.is_set():
+            self._stop.set()
+            self.text.SetLabel(_("Stopping..."))
+            ui.message(_("Stopping..."))
+
+
 def make(frame, path, title, keys, chosen, chapter, notes, pdf):
     """Write it in the background, with a progress window."""
-    dialog = wx.ProgressDialog(_("Export"), _("Writing {name}. Escape stops it.").format(name=os.path.basename(path)),
-                               maximum=1000, parent=frame,
-                               style=wx.PD_APP_MODAL | wx.PD_CAN_ABORT | wx.PD_ELAPSED_TIME)
-    ui.message(_("Writing {name}. Escape stops it.").format(name=os.path.basename(path)))
+    writing = _("Writing {name}. Escape stops it.").format(name=os.path.basename(path))
+    pages = _("Making the pages of the PDF. A long text can take some minutes.")
     stop = threading.Event()
-    state = {"done": 0, "total": 1, "printing": False, "spoken": 0}
+    state = {"done": 0, "total": 0, "printing": False, "spoken": 0, "error": None}
 
     def progress(done):
         state["done"] = done
@@ -135,49 +160,50 @@ def make(frame, path, title, keys, chosen, chapter, notes, pdf):
         state["total"] = exporting.count(keys, chapter)
         write(path, title, keys, chosen, chapter, notes, pdf, progress, stop.is_set, printing)
 
-    def show(_event):
-        share = state["done"] / state["total"]
-        if state["printing"]:
-            if state["spoken"] < 100:
-                state["spoken"] = 100
-                ui.message(_("Making the pages of the PDF. A long text can take some minutes."))
-            going = dialog.Pulse(_("Making the pages of the PDF. A long text can take some minutes."))[0]
-        else:
-            going = dialog.Update(min(999, int(share * 1000)))[0]
+    with WorkDialog(frame, _("Export"), writing, stop) as dialog:
+        def show(_event):
+            if stop.is_set():
+                return
+            if state["printing"]:
+                if state["spoken"] < 100:
+                    state["spoken"] = 100
+                    dialog.text.SetLabel(pages)
+                    ui.message(pages)
+                dialog.gauge.Pulse()
+                return
+            share = state["done"] / state["total"] if state["total"] else 0
+            dialog.gauge.SetValue(min(1000, int(share * 1000)))
             tenth = min(90, int(share * 10) * 10)
             if tenth > state["spoken"]:
                 state["spoken"] = tenth
                 ui.message(f"{tenth}%")
-        if not going:
-            stop.set()
 
-    timer = wx.Timer()
-    timer.Bind(wx.EVT_TIMER, show)
-    timer.Start(300)
+        def finished(_result, error):
+            state["error"] = error
+            dialog.EndModal(wx.ID_OK)
 
-    def finished(_result, error):
+        timer = wx.Timer()
+        timer.Bind(wx.EVT_TIMER, show)
+        timer.Start(300)
+        ui.message(writing)
+        wx.CallAfter(runAsync, frame, lambda: _quietly(work, stop, state), finished)
+        dialog.ShowModal()
         timer.Stop()
-        try:
-            dialog.Destroy()
-        except RuntimeError:
-            pass
-        if stop.is_set():
-            ui.message(_("The export was stopped. No file was made."))
-            return
-        if error:
-            showError(frame, _("The export did not work: {err}").format(err=error))
-            return
+    if state.get("stopped"):
+        ui.message(_("The export was stopped. No file was made."))
+    elif state["error"]:
+        showError(frame, _("The export did not work: {err}").format(err=state["error"]))
+    else:
         ui.message(_("The file is ready."))
         if confirm(frame, _("The file is ready:\n{path}\n\nOpen it now?").format(path=path)):
             _open(path)
-    runAsync(frame, lambda: _quietly(work, stop), finished)
 
 
-def _quietly(work, stop):
+def _quietly(work, stop, state):
     try:
         work()
     except export.Cancelled:
-        stop.set()
+        state["stopped"] = True
 
 
 def _open(path):
