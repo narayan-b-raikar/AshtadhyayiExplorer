@@ -221,12 +221,13 @@ def _number(value):
     return value if value and value not in ("0", "-") else ""
 
 
-def sutraDetail(sid):
+def sutraFields(sid):
+    """The sutra and what is known about it, without its numbers in the Kaumudis."""
     item = sutraIndex().get(sid, {})
     meaning = mapping("sutraani/sutrartha.txt").get(sid)
     meaning = meaning.get("sa", "") if isinstance(meaning, dict) else meaning
     english = mapping("sutraani/sutrartha_english.txt").get(sid) or mapping("sutraani/vasu_english_summary.txt").get(sid)
-    fields = [
+    return [
         ("", item.get("s", "")),
         (section("पदच्छेदः", "Words"), _padaccheda(item.get("pc"))),
         (section("सूत्रप्रकारः", "Kind"), _sutraType(item.get("type"))),
@@ -235,6 +236,12 @@ def sutraDetail(sid):
         (section("सम्पूर्णसूत्रम्", "Whole sutra"), item.get("ss", "")),
         (section("सूत्रार्थः", "Meaning"), meaning),
         (section("अर्थः", "English"), english),
+    ]
+
+
+def sutraDetail(sid):
+    item = sutraIndex().get(sid, {})
+    fields = sutraFields(sid) + [
         (section("सिद्धान्तकौमुदी", "Siddhanta Kaumudi number"), _number(item.get("skn"))),
         (section("लघुसिद्धान्तकौमुदी", "Laghu Siddhanta Kaumudi number"), _number(item.get("lskn"))),
     ]
@@ -345,9 +352,9 @@ def _sutraSection():
 def _shivasutra():
     def items():
         return [leaf(item.get("id"), f"{num(item.get('id'))} {show(item.get('sutra', ''))}",
-                     detail=lambda i=item: detailOf([("", i.get("sutra")),
+                     fields=lambda i=item: [("", i.get("sutra")),
                                                      (section("काशिका", "Kashika"), i.get("kashika")),
-                                                     (section("व्याख्या", "Explanation"), i.get("vyakhya"))]))
+                                                     (section("व्याख्या", "Explanation"), i.get("vyakhya"))])
                 for item in records("shivasutra/data.txt")]
     return folder("shivasutra", section("माहेश्वरसूत्राणि", "Shiva sutras"), items)
 
@@ -355,9 +362,8 @@ def _shivasutra():
 def _pratyahara():
     def items():
         return [leaf(str(index), f"{show(item.get('name', ''))} — {show(item.get('list', ''))}",
-                     detail=lambda i=item: detailOf(
-                         [("", i.get("name")), (section("वर्णाः", "Letters"), i.get("list")),
-                          (section("सूत्रम्", "Sutra"), f"{i.get('sutra', '')} {i.get('sutranum', '')}")]))
+                     fields=lambda i=item: [("", i.get("name")), (section("वर्णाः", "Letters"), i.get("list")),
+                          (section("सूत्रम्", "Sutra"), f"{i.get('sutra', '')} {i.get('sutranum', '')}")])
                 for index, item in enumerate(records("pratyahara/data.txt"), start=1)]
     return folder("pratyahara", section("प्रत्याहाराः", "Pratyaharas"), items)
 
@@ -379,7 +385,7 @@ def dhatuLabel(item):
     return f"{show(item.get('dhatu', ''))} {show(item.get('artha', ''))}".strip()
 
 
-def _dhatuDetail(item):
+def _dhatuFields(item):
     upasargas = []
     for entry in item.get("upasargas") or []:
         if isinstance(entry, dict):
@@ -404,7 +410,7 @@ def _dhatuDetail(item):
                       ("karma_note", "कर्मटिप्पणी"), ("pathabhed_note", "पाठभेदः"),
                       ("dhaturoopnandini_note", "धातुरूपनन्दिनी")):
         fields.append((name, item.get(key)))
-    return detailOf(fields)
+    return fields
 
 
 def _formsTable(forms, rows, columns=VACHANA):
@@ -653,7 +659,7 @@ def _dhatuSection():
 
     def dhatus(g):
         return [folder(b, dhatuLabel(item), lambda b=b, i=item: _dhatuChildren(b, i),
-                       detail=lambda i=item: _dhatuDetail(i),
+                       fields=lambda i=item: _dhatuFields(i),
                        url=f"{SITE}/dhatu/{b}", kind="dhatu")
                 for b, item in dhatuIndex().items() if item.get("gana") == g]
 
@@ -688,7 +694,7 @@ MEANING_NAMES = (("kosha_ap_eng", "आप्टे", "Apte, English"), ("kosha_a
                  ("kosha_mw_eng", "मोनियर विलियम्स", "Monier-Williams"), ("kosha_bh_san", "भारतीकोशः", "Bharati kosha"))
 
 
-def _shabdaDetail(item):
+def _shabdaFields(item):
     fields = [
         ("", item.get("word")),
         (section("लिङ्गम्", "Gender"), LINGA.get(item.get("linga"), "")),
@@ -705,7 +711,7 @@ def _shabdaDetail(item):
         for key, sanskrit, english in MEANING_NAMES:
             fields.append((section(sanskrit, english), meanings.get(key)))
     fields.append((section("प्रक्रिया", "Derivation step by step"), _shabdaPrakriya(item)))
-    return detailOf(fields)
+    return fields
 
 
 def _baseKey(value):
@@ -742,7 +748,7 @@ def _shabdaSection():
         for urlid, item in shabdaIndex().items():
             groups.setdefault(_firstLetter(item.get("word", "")), []).append((urlid, item))
         return [folder(letter, f"{show(letter)} ({num(len(words))})", lambda w=words, l=letter: [
-            leaf(u, shabdaLabel(i), detail=lambda i=i: _shabdaDetail(i), kind="shabda")
+            leaf(u, shabdaLabel(i), fields=lambda i=i: _shabdaFields(i), kind="shabda")
             for u, i in w]) for letter, words in groups.items()]
     return folder("shabda", section("शब्दरूपाणि", "Noun forms"), letters)
 
@@ -753,7 +759,7 @@ def _simpleList(key, title, path, label, fields, kind="", groupBy=None, groupTit
     """A folder of the records of one file. label(record) is the line, fields(record) the detail fields.
     groupBy(record) puts the records in sub-folders."""
     def make(items):
-        return [leaf(str(index), label(item), detail=lambda i=item: detailOf(fields(i)), kind=kind)
+        return [leaf(str(index), label(item), fields=lambda i=item: fields(i), kind=kind)
                 for index, item in items]
 
     def children():
@@ -810,8 +816,8 @@ def _linganushasanam():
 def _krut():
     def groups():
         return [leaf(str(index), show(f"{i.get('name', '')} — {i.get('list', '')}"),
-                     detail=lambda i=i: detailOf([("", i.get("name")), (section("प्रत्ययाः", "Suffixes"), i.get("list")),
-                                                           (section("विषयः", "Use"), i.get("subject"))]))
+                     fields=lambda i=i: [("", i.get("name")), (section("प्रत्ययाः", "Suffixes"), i.get("list")),
+                                                           (section("विषयः", "Use"), i.get("subject"))])
                 for index, i in enumerate(records("krut/groups.txt"), start=1)]
 
     def pratyayas():
@@ -822,10 +828,9 @@ def _krut():
             bases = [f"{p.get('dhatu', '')} ({sidToDotted(p.get('sutra', ''))})" for p in prakruti if p.get("pratyay") == name]
             its = ", ".join(x for x in (item.get("it1"), item.get("it2"), item.get("it3")) if x)
             result.append(leaf(str(index), show(f"{name} — {item.get('drushyaroopam', '')}"),
-                               detail=lambda n=name, i=item, b=bases, t=its: detailOf(
-                                   [("", n), (section("दृश्यरूपम्", "Visible form"), i.get("drushyaroopam")),
+                               fields=lambda n=name, i=item, b=bases, t=its: [("", n), (section("दृश्यरूपम्", "Visible form"), i.get("drushyaroopam")),
                                     (section("इत्संज्ञकाः", "Marker letters"), t),
-                                    (section("प्रकृतयः", "Used after"), "\n".join(b))])))
+                                    (section("प्रकृतयः", "Used after"), "\n".join(b))]))
         return result
 
     return folder("krut", section("कृत्प्रत्ययाः", "Krit suffixes"), lambda: [
@@ -874,10 +879,9 @@ def _mahabhashyam():
             title = f"{num(value.get('ahnika', name))} {show(value.get('ahnika_name', ''))}"
             result.append(folder(name, title, lambda p=path, n=name: [
                 leaf(str(index), show(f"{num(i.get('chunk_id', index))} {i.get('adhikarana_name', '')}"),
-                     detail=lambda i=i: detailOf(
-                         [("", i.get("adhikarana_name")), (section("भाष्यम्", "Bhashya"), i.get("bhashya")),
+                     fields=lambda i=i: [("", i.get("adhikarana_name")), (section("भाष्यम्", "Bhashya"), i.get("bhashya")),
                           (section("प्रदीपः", "Pradipa"), i.get("pradeep")),
-                          (section("उद्द्योतः", "Uddyota"), i.get("uddyot"))]))
+                          (section("उद्द्योतः", "Uddyota"), i.get("uddyot"))])
                 for index, i in enumerate(records(p), start=1)]))
         return result
     return folder("mahabhashyam", section("महाभाष्यम्", "Mahabhashya"), ahnikas)
@@ -936,10 +940,9 @@ def _vakyapadeeyam():
             groups.setdefault(str(item.get("kanda", "")), []).append((index, item, place))
         return [folder(k, f"{_('Kanda')} {num(k)}", lambda items=items, k=k: [
             leaf(str(index), show(f"{num(item.get('id', ''))} {oneLine(item.get('text', ''), 100)}"),
-                 detail=lambda i=item, pl=place: detailOf(
-                     [("", i.get("text")), (section("अर्थः", "Meaning"), i.get("artha")),
+                 fields=lambda i=item, pl=place: [("", i.get("text")), (section("अर्थः", "Meaning"), i.get("artha")),
                       (section("स्वोपज्ञवृत्तिः", "Author's commentary"), _vakyaCommentary("vakyapadeeyam/swopajna.txt", i, pl)),
-                      (section("अम्बाकर्त्री", "Ambakartri"), _vakyaCommentary("vakyapadeeyam/ambakartri.txt", i, pl))]))
+                      (section("अम्बाकर्त्री", "Ambakartri"), _vakyaCommentary("vakyapadeeyam/ambakartri.txt", i, pl))])
             for index, item, place in items]) for k, items in groups.items()]
     return folder("vakyapadeeyam", section("वाक्यपदीयम्", "Vakyapadiya"), kandas)
 
@@ -983,7 +986,7 @@ def _akhyata():
             result.append(folder(kid, show(kanda.get("kanda_name", kid)), lambda k=kanda, kid=kid: [
                 folder(str(v.get("varga_id", "")), show(v.get("varga_name", "")), lambda v=v, kid=kid: [
                     leaf(str(s.get("num", "")), show(f"{num(s.get('num', ''))} {oneLine(s.get('text', ''), 100)}"),
-                         detail=lambda s=s: detailOf([("", s.get("text")), (section("धातवः", "Verbs"), _akhyataVerbs(s))]))
+                         fields=lambda s=s: [("", s.get("text")), (section("धातवः", "Verbs"), _akhyataVerbs(s))])
                     for s in v.get("shlokas", [])])
                 for v in k.get("vargas", [])]))
         return result
@@ -1003,9 +1006,8 @@ def _upasarga():
         value = store().tryLoad("kosha/upasargartha_chandrika.json", {}) or {}
         return [folder(str(u.get("num", "")), show(u.get("name", "")), lambda u=u: [
             leaf(str(index), show(f"{d.get('dhatu', '')} — {d.get('artha', '')}"),
-                 detail=lambda d=d, u=u: detailOf(
-                     [("", f"{u.get('name', '')} + {d.get('dhatu', '')}"), (section("अर्थः", "Meaning"), d.get("artha")),
-                      (section("उदाहरणानि", "Examples"), "\n\n".join(d.get("examples") or []))]))
+                 fields=lambda d=d, u=u: [("", f"{u.get('name', '')} + {d.get('dhatu', '')}"), (section("अर्थः", "Meaning"), d.get("artha")),
+                      (section("उदाहरणानि", "Examples"), "\n\n".join(d.get("examples") or []))])
             for index, d in enumerate(u.get("data", []), start=1)]) for u in value.get("data", [])]
     return folder("upasarga", section("उपसर्गार्थचन्द्रिका", "Upasargartha Chandrika"), items)
 

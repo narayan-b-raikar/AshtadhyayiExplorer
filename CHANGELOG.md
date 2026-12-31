@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.7.0 - unreleased
+* A portable copy: take the folder out of the zip to any place or USB drive and open AshtadhyayiExplorer.exe. Your notes,
+  bookmarks, settings, the texts and the indexes stay in the folder data inside it, and nothing is written anywhere else.
+* A copy that starts for the first time offers to copy the notes, settings and texts of the copy used before. The old
+  ones stay. File, Bring notes and settings from another copy does it later.
+* A portable copy that cannot write into its folder, or was opened from inside the zip, says so and does not start.
+* File, Save a backup and Bring back a backup: notes, bookmarks and settings in one file.
+* Notes are safer: a copy is kept for every day, a damaged notes file goes on from the copy instead of an empty one, and
+  the program opens only once, so two windows cannot write over each other's notes.
+* File, Export to Word or PDF (Ctrl+Shift+S): the texts you tick, with the commentaries you tick, as a Word document with
+  headings for screen readers, or as a PDF with a list of contents for reading with the eyes and for printing. The whole
+  text, or only the adhyaya, pada, sutra or chapter you are in. The Siddhanta Kaumudi and the Laghu Siddhanta Kaumudi can
+  be exported in their own order with their commentaries.
+* The installer asks to close the program when it is open. Help, About says where your files are.
+
 ## 1.6.0 - unreleased
 * The Applications key, Shift+F10 and the right mouse button open a menu of what can be done, wherever you
   are: in the Explorer list (open, reading tab, website, references, prakriya, bookmark, note, copy, up,

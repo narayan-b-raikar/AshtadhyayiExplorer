@@ -12,8 +12,10 @@ Only text is kept: audio, courses, video and program code of the website are lef
 
 import gzip
 import json
+import os
 import re
 import threading
+import time
 import urllib.parse
 import urllib.request
 from collections import OrderedDict
@@ -34,6 +36,19 @@ _DHATUPATHA = re.compile(r"dhatu/vidyut/vidyut_dhatupatha_(\d+)\.tsv")
 
 class DataError(OSError):
     """A data file is missing, cannot be read or cannot be downloaded."""
+
+
+def replaceFile(temp, target):
+    """Put a finished temporary file in the place of target. Windows refuses this for a moment while another program
+    (a virus scanner, a backup) has the file open: it is tried again for about two seconds."""
+    for turn in range(12):
+        try:
+            os.replace(temp, target)
+            return
+        except PermissionError:
+            if turn == 11:
+                raise
+            time.sleep(0.03 * (turn + 1))
 
 
 def wanted(paths):
@@ -133,7 +148,7 @@ class Folder:
         temp = target.with_suffix(".tmp")
         with gzip.open(temp, "wb", compresslevel=9) as stream:
             stream.write(data)
-        temp.replace(target)
+        replaceFile(temp, target)
         self.files[path] = (blob, size)
 
     def saveManifest(self):
@@ -141,7 +156,7 @@ class Folder:
         temp = self.root / (MANIFEST + ".tmp")
         temp.write_text(json.dumps({"repo": REPO, "files": self.files}, ensure_ascii=False, indent=0),
                         encoding="utf-8")
-        temp.replace(self.root / MANIFEST)
+        replaceFile(temp, self.root / MANIFEST)
 
 
 def parseJson(raw, path=""):

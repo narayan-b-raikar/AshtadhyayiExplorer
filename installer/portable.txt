@@ -1,0 +1,18 @@
+﻿Ashtadhyayi Explorer: a portable copy
+
+Do not delete this file: it tells the program to keep everything in its own folder.
+
+- Open AshtadhyayiExplorer.exe to start the program.
+- The folder "data" has all your own things: notes, bookmarks, settings and the downloaded texts.
+- To move the program, close it and move or copy the whole folder AshtadhyayiExplorer. Any folder or USB drive will do.
+- For a new version, close the program and take the files out of the new zip over this folder (answer Yes when Windows
+  asks to replace files). The zip has no folder "data", so your things stay. Do not delete the old folder first.
+
+ಇದು Ashtadhyayi Explorer ನ ಪೋರ್ಟೇಬಲ್ ಪ್ರತಿ
+
+ಈ ಕಡತವನ್ನು ಅಳಿಸಬೇಡಿ. ಇದು ಇದ್ದರೆ ಪ್ರೋಗ್ರಾಮ್ ಎಲ್ಲವನ್ನೂ ತನ್ನ ಫೋಲ್ಡರ್‌ನಲ್ಲೇ ಇಡುತ್ತದೆ.
+
+- ಪ್ರೋಗ್ರಾಮ್ ತೆರೆಯಲು AshtadhyayiExplorer.exe ತೆರೆಯಿರಿ.
+- "data" ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ನಿಮ್ಮದೆಲ್ಲ ಇರುತ್ತದೆ: ಟಿಪ್ಪಣಿಗಳು, ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳು, ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಮತ್ತು ಡೌನ್‌ಲೋಡ್ ಆದ ಪಠ್ಯಗಳು.
+- ಬೇರೆ ಕಡೆಗೆ ಒಯ್ಯಲು ಪ್ರೋಗ್ರಾಮ್ ಮುಚ್ಚಿ, AshtadhyayiExplorer ಫೋಲ್ಡರ್ ಅನ್ನು ಪೂರ್ತಿಯಾಗಿ ಸರಿಸಿ ಅಥವಾ ನಕಲಿಸಿ.
+- ಹೊಸ ಆವೃತ್ತಿಗೆ ಪ್ರೋಗ್ರಾಮ್ ಮುಚ್ಚಿ, ಹೊಸ zip ನ ಕಡತಗಳನ್ನು ಇದೇ ಫೋಲ್ಡರ್ ಮೇಲೆ ಬಿಡಿಸಿ. zip ನಲ್ಲಿ "data" ಇಲ್ಲ, ಆದ್ದರಿಂದ ನಿಮ್ಮದೆಲ್ಲ ಹಾಗೇ ಉಳಿಯುತ್ತದೆ. ಹಳೆಯ ಫೋಲ್ಡರ್ ಅನ್ನು ಮೊದಲು ಅಳಿಸಬೇಡಿ.

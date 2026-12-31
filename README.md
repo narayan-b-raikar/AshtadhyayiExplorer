@@ -75,6 +75,34 @@ downloads only the files that changed on ashtadhyayi.com.
 The texts can be shown in Devanagari, Kannada, Telugu, Malayalam, Tamil, Gujarati, Bengali,
 Gurmukhi, Oriya or IAST (View, Script). The menus can be in English or Sanskrit (Settings).
 
+## Portable, or installed
+
+There are two ways to have the program, with the same files:
+
+- **Portable**: take the folder out of `AshtadhyayiExplorer-<version>-portable.zip` to any place (Documents, a USB drive, a folder with a
+  Kannada name) and open `AshtadhyayiExplorer.exe`. Nothing is kept anywhere else on the computer. To move it, close the program and move
+  the whole folder.
+- **Installed**: `AshtadhyayiExplorer-<version>-setup.exe`, with shortcuts in the Start menu and an uninstaller.
+
+```
+AshtadhyayiExplorer\
+    AshtadhyayiExplorer.exe      starts the program
+    portable.txt               only in a portable copy: it keeps the program inside this folder
+    _internal\                 the program: a new version replaces it
+    data\                      everything of yours, and nothing else is ever written:
+        settings.json, userdata.json (notes and bookmarks), backups\ (a copy of them for every day)
+        textdata\ (the texts), koshaindex.db and verbindex.bin (the indexes), cache\, errors.log
+```
+
+- **A new version**: take the new zip out over the same folder, or run the new installer and choose that folder. Both
+  leave `data` alone. Do not delete the old folder first.
+- **From an older or an installed copy**: a copy that starts for the first time finds the notes and settings of the one
+  used before and asks whether to copy them. The old ones stay where they are. Later: File, Bring notes and settings from
+  another copy.
+- When a portable copy cannot write into its folder (a locked USB drive, or opened from inside the zip) it says so and does
+  not start, instead of writing somewhere else. An installed copy uses `%APPDATA%\AshtadhyayiExplorer` then, as before.
+- Tarkakosha Explorer has the same layout in its own folder. Even when both are put into one folder they do not use each other's data.
+
 ## Keys
 
 | Key | What it does |
@@ -96,6 +124,7 @@ Gurmukhi, Oriya or IAST (View, Script). The menus can be in English or Sanskrit 
 | Alt+S, Alt+R, Alt+D | In the Dhatu search and Dictionaries tabs: the search box, the results, the details. Escape goes back where you came from and keeps the results |
 | Alt+Down, Alt+Up | In the results or details of a search: the next or previous result (in the Dictionaries, the next dictionary), read at once |
 | Ctrl+PageDown, Ctrl+PageUp | The same from anywhere in the Dhatu search or Dictionaries tab |
+| Ctrl+Shift+S | Export texts with the commentaries you choose to Word (headings, for screen readers) or PDF (for printing and reading with the eyes) |
 | Ctrl+I | Where am I: the place and the number of the item |
 | Ctrl+1 to Ctrl+6 | Sutras, dhatus, noun forms, krit suffixes, ganapatha, dictionaries |
 | Ctrl+F, Ctrl+Shift+F | Filter the list, show all again |
@@ -122,8 +151,7 @@ to the program.
     pip install -r requirements.txt
     pythonw AshtadhyayiExplorer.pyw
 
-Settings, bookmarks and notes are kept in a `data` folder next to the program, or in
-`%APPDATA%\AshtadhyayiExplorer` when that folder cannot be written. `--data FOLDER` chooses another.
+Settings, bookmarks and notes are kept in the folder `data` next to the program. `--data FOLDER` chooses another.
 
 ## The texts
 
@@ -142,11 +170,12 @@ program runs from the source; `tools\fetch_data.py` brings it up to date.
 
 - `build_exe.bat` installs PyInstaller and builds the program folder
   `dist\AshtadhyayiExplorer\AshtadhyayiExplorer.exe` (without the texts).
-- `build_installer.cmd` runs `build_exe.bat`, then makes the installer
-  `dist\AshtadhyayiExplorer-1.5.1-setup.exe` from `installer\AshtadhyayiExplorer.nsi`. It needs
+- `build_installer.cmd` runs `build_exe.bat`, then makes the zip of the portable copy
+  `dist\AshtadhyayiExplorer-1.7.0-portable.zip` and the installer
+  `dist\AshtadhyayiExplorer-1.7.0-setup.exe` from `installer\AshtadhyayiExplorer.nsi`. It needs
   [NSIS 3](https://nsis.sourceforge.io) on the computer. The version comes from `ashx\__init__.py`.
 - On GitHub, publishing a release (with a tag such as V1.5.0) builds the program from that tag and adds
-  `AshtadhyayiExplorer-<version>-setup.exe` and `AshtadhyayiExplorer-<version>-windows.zip` to the
+  `AshtadhyayiExplorer-<version>-setup.exe` and `AshtadhyayiExplorer-<version>-portable.zip` to the
   release after a few minutes. For a release that was published without them, run the workflow
   "Windows check and build" by hand (Actions, Run workflow) with the release's tag. Set the version in
   `ashx\__init__.py` before making the release.
@@ -165,13 +194,18 @@ before it removes the settings, bookmarks and notes.
 - `ashx/search.py`, `ashx/lookup.py`: searching and the dictionaries.
 - `ashx/textwin.py`: the reading tab. `ashx/forms.py`: accessible dialogs.
 - `ashx/datastore.py`: the data files and their updates. `ashx/getdata.py`: downloading the texts (first
-  start, installer, updates). `ashx/appstate.py`: settings, bookmarks, notes.
+  start, installer, updates). `ashx/appstate.py`: settings, bookmarks, notes. `ashx/backup.py`: the backup.
+- `ashx/portable.py`, `ashx/firststart.py`: where the files are, the first start and copying from another copy
+  (the same in Tarkakosha Explorer).
+- `ashx/exportwin.py`, `ashx/export.py`: the dialogs of the export, and the Word and PDF files (the same in Tarkakosha
+  Explorer); `ashx/exporting.py`: the texts and commentaries for them. The PDF is made by Microsoft Edge, without a window.
 - `installer/AshtadhyayiExplorer.nsi`: the NSIS installer.
 - `ashx/markup.py`, `ashx/translit.py`, `ashx/i18n.py`: the text markup, scripts and menu language.
 - `ui.py`: speech through the screen reader.
 - `tests/`: `test_lookup.py` checks the dictionaries, `test_window.py` the window, its tabs and keys
   (with wxPython). GitHub Actions runs both on Windows and builds the program
-  (`.github/workflows/windows.yml`); the built program is kept with the run for 14 days.
+  (`.github/workflows/windows.yml`); `test_portable.py` checks the data folder, `test_export.py` the Word and PDF files, and `check_portable_build.py` the built zip and installer. The
+  portable copy and the installer are kept with the run for 30 days.
 
 ## License
 

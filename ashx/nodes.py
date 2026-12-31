@@ -14,9 +14,11 @@ import threading
 class Node:
     """title, detail: text or a function returning text. children: list or function returning a list
     (None for a node without children). target: a path to go to when the node is opened.
-    url: its page on ashtadhyayi.com. kind: a short word used by the bookmarks and the search."""
+    url: its page on ashtadhyayi.com. kind: a short word used by the bookmarks and the search.
+    fields: a function returning [(label, value)], the parts of the text; the detail is made from them when none is given,
+    and an export takes the chosen ones."""
 
-    def __init__(self, key, title, detail=None, children=None, target=None, url=None, kind=""):
+    def __init__(self, key, title, detail=None, children=None, target=None, url=None, kind="", fields=None):
         self.key = str(key)
         self._title = title
         self._detail = detail
@@ -26,6 +28,7 @@ class Node:
         self.target = target
         self.url = url
         self.kind = kind
+        self.fields = fields
         self.parent = None
 
     # ----- what the node shows -----
@@ -36,6 +39,9 @@ class Node:
         return value or ""
 
     def detail(self):
+        if self._detail is None and self.fields is not None:
+            from .sections import detailOf          # here, not at the top: sections reads this module
+            return detailOf(self.fields()) or self.title
         value = self._detail() if callable(self._detail) else self._detail
         return value if value else self.title
 
@@ -95,12 +101,12 @@ class Node:
         return node
 
 
-def folder(key, title, children, detail=None, url=None, kind=""):
-    return Node(key, title, detail=detail, children=children, url=url, kind=kind)
+def folder(key, title, children, detail=None, url=None, kind="", fields=None):
+    return Node(key, title, detail=detail, children=children, url=url, kind=kind, fields=fields)
 
 
-def leaf(key, title, detail=None, url=None, kind=""):
-    return Node(key, title, detail=detail, url=url, kind=kind)
+def leaf(key, title, detail=None, url=None, kind="", fields=None):
+    return Node(key, title, detail=detail, url=url, kind=kind, fields=fields)
 
 
 def resolve(root, path):

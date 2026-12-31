@@ -92,14 +92,20 @@ def plain(text):
     return "\n".join(line.strip() for line in text.strip().split("\n"))
 
 
+def fieldText(value):
+    """The value of a field as plain text; "" for one that says nothing."""
+    if isinstance(value, (list, tuple)):
+        value = ", ".join(str(v) for v in value if v)
+    value = plain(value) if isinstance(value, str) else ("" if value is None else str(value))
+    return "" if value in ("-", "0") else value
+
+
 def joinFields(pairs):
     """'label: value' lines for the fields that have a value; long values get their own paragraph."""
     lines = []
     for label, value in pairs:
-        if isinstance(value, (list, tuple)):
-            value = ", ".join(str(v) for v in value if v)
-        value = plain(value) if isinstance(value, str) else ("" if value is None else str(value))
-        if not value or value in ("-", "0"):
+        value = fieldText(value)
+        if not value:
             continue
         if not label:
             lines.append(value)
