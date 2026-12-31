@@ -23,7 +23,7 @@ echo Installing PyInstaller, wxPython, accessible_output2 and vidyut when they a
 %PY% -m pip install --disable-pip-version-check -q --upgrade pyinstaller -r requirements.txt || goto :error
 
 echo Building the program. This takes a few minutes.
-%PY% -m PyInstaller --noconfirm --clean --log-level WARN --windowed --name AshtadhyayiExplorer --collect-all accessible_output2 --collect-all vidyut AshtadhyayiExplorer.pyw || goto :error
+%PY% -m PyInstaller --noconfirm --clean --log-level WARN --windowed --name AshtadhyayiExplorer --collect-all accessible_output2 --collect-all vidyut --runtime-hook tools\portable_hook.py AshtadhyayiExplorer.pyw || goto :error
 
 rem The NVDA controller client, when it is next to this file, goes next to the program.
 if exist nvdaControllerClient64.dll copy /y nvdaControllerClient64.dll dist\AshtadhyayiExplorer\ >nul

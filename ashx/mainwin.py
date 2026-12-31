@@ -13,16 +13,17 @@ Applications key opens a menu of what can be done with the selected item, and ev
 spoken through the screen reader.
 """
 
+import datetime
 import os
 import sys
 
 import ui
 import wx
 
-from . import (NAME, VERSION, appstate, ctxmenu, getdata, i18n, koshaindex, lookup, prakriya, search, searchwin,
-               sections, verbforms)
+from . import (NAME, VERSION, appstate, backup, ctxmenu, firststart, getdata, i18n, koshaindex, lookup, portable,
+               prakriya, search, searchwin, sections, verbforms)
 from .common import copyAndSay, logError, openInBrowser, runAsync
-from .forms import ChecksDialog, FormDialog, StepsDialog, askText, pickOne, showError, showInfo
+from .forms import ChecksDialog, FormDialog, StepsDialog, askText, confirm, pickOne, showError, showInfo
 from .nodes import resolve
 from .textwin import TextPanel, wordOf
 from .i18n import L
@@ -104,6 +105,15 @@ Ctrl+Comma: settings (language of the menus, script of the texts, digits, font s
 View, Script: show the texts in Kannada, Telugu, Tamil, IAST and other scripts
 View, Dictionaries to use: choose the dictionaries of a look-up
 File, Check for data updates: download new or changed texts of ashtadhyayi.com
+
+Portable
+Everything of yours is in the folder data, next to the program: notes, bookmarks, settings and the downloaded texts. A
+portable copy can be moved to any folder or USB drive; move or copy its whole folder while it is closed. File, Bring
+notes and settings from another copy: choose the folder of the other copy. Help, About says where your files are.
+
+Backup
+File, Save a backup: one file with your notes, bookmarks and settings. File, Bring back a backup: on another computer,
+or after a loss. A copy of the notes and bookmarks is also kept every day by itself, in the folder data, backups.
 """
 
 # Ctrl+1 to Ctrl+6: the sections used most
@@ -216,7 +226,6 @@ class MainFrame(wx.Frame):
     def _checkAtStart(self):
         """Once a day, when the program starts: look for new or changed texts of ashtadhyayi.com without
         a word, and ask only when there are some (Settings, Check for new texts when the program starts)."""
-        import datetime
         settings = appstate.settings
         today = datetime.date.today().isoformat()
         if not settings.option("checkUpdatesAtStart") or settings.option("lastUpdateCheck") == today:
@@ -229,7 +238,10 @@ class MainFrame(wx.Frame):
     def makeMenus(self):
         bar = wx.MenuBar()
         self._add(bar, _("&File"), [
-            (_("Check for &data updates..."), self.checkUpdates),
+            (_("Check for &data updates..."), self.checkUpdates), None,
+            (_("&Save a backup..."), self.saveBackup),
+            (_("&Bring back a backup..."), self.restoreBackup),
+            (_("Bring notes and settings from another &copy..."), self.bringFromCopy),
             (_("Open the &data folder"), self.openDataFolder), None,
             (_("E&xit\tAlt+F4"), self.Close)])
         self._add(bar, _("&Go"), [
@@ -1195,6 +1207,66 @@ class MainFrame(wx.Frame):
             return
         _openPath(path)
 
+    # ----- backup -----
+
+    def saveBackup(self):
+        name = f"Ashtadhyayi Explorer {datetime.date.today().isoformat()}.zip"
+        with wx.FileDialog(self, _("Save a backup"), defaultFile=name, wildcard=_("Backups (*.zip)|*.zip"),
+                           style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT) as dlg:
+            if dlg.ShowModal() != wx.ID_OK:
+                return
+            path = dlg.GetPath()
+
+        def done(_result, error):
+            if error:
+                showError(self, _("The backup was not saved: {err}").format(err=error))
+                return
+            said = _("The backup is saved: your notes, bookmarks and settings.")
+            ui.message(said)
+            showInfo(self, said)
+        runAsync(self, lambda: backup.save(path), done)
+
+    def restoreBackup(self):
+        with wx.FileDialog(self, _("Bring back a backup"), wildcard=_("Backups (*.zip)|*.zip"),
+                           style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST) as dlg:
+            if dlg.ShowModal() != wx.ID_OK:
+                return
+            path = dlg.GetPath()
+        if not confirm(self, _("Bring back the notes, bookmarks and settings of this backup? What is here now stays too.")):
+            return
+        self._restoreBackup(path)
+
+    def bringFromCopy(self):
+        """The notes, bookmarks and settings of another copy of the program, from its folder."""
+        with wx.DirDialog(self, _("Choose the folder of the other copy of the program"),
+                          style=wx.DD_DEFAULT_STYLE | wx.DD_DIR_MUST_EXIST) as dlg:
+            if dlg.ShowModal() != wx.ID_OK:
+                return
+            chosen = dlg.GetPath()
+        folder = portable.dataIn(chosen)
+        if folder is None or folder.resolve() == appstate.dataDir.resolve():
+            showInfo(self, _("There are no notes or settings of another copy of {name} in this folder:\n{folder}").format(
+                name=NAME, folder=chosen))
+            return
+        if confirm(self, _("There are {what} in it. Bring them and its settings here? What is here now stays too, and the "
+                           "other copy stays as it is.").format(what=firststart.describe(folder))):
+            self._restoreBackup(folder, backup.fromCopy)
+
+    def _restoreBackup(self, path, bring=backup.restore):
+        try:
+            notes, marks = bring(path)
+        except (ValueError, OSError) as error:
+            showError(self, _("Nothing was brought: {err}.").format(err=error))
+            return
+        i18n.install(appstate.settings.option("language"))
+        lookup.refresh()
+        koshaindex.forget()                  # other dictionaries can be chosen in the settings that came
+        koshaindex.prepare()
+        self.rebuild(menus=True)
+        said = _("Done: {notes} notes and {marks} bookmarks came.").format(notes=notes, marks=marks)
+        ui.message(said)
+        showInfo(self, said)
+
     def checkUpdates(self):
         getdata.check(self, self._dataDownloaded)
 
@@ -1215,7 +1287,9 @@ class MainFrame(wx.Frame):
         showInfo(self, _("{name} {version}\n\nAn accessible explorer for the texts of ashtadhyayi.com: the sutras of "
                          "Panini with their commentaries, the dhatus, word forms, dictionaries and more.\n\n"
                          "The texts are from ashtadhyayi.com (github.com/ashtadhyayi-com/data).\n"
-                         "License: GNU General Public License v3.").format(name=NAME, version=VERSION),
+                         "License: GNU General Public License v3.\n\n{kind} Your notes, bookmarks, settings and the texts "
+                         "are in {folder}").format(name=NAME, version=VERSION, folder=appstate.dataDir,
+                                                   kind=_("This is a portable copy.") if portable.isPortable() else ""),
                  title=_("About"))
 
     def onClose(self, event):

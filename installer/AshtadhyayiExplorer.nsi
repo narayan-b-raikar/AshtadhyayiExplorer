@@ -1,6 +1,6 @@
 ; Installer of Ashtadhyayi Explorer. Build it with build_installer.cmd, which first builds the program
 ; (dist\AshtadhyayiExplorer) with build_exe.bat, then runs:
-;     makensis /DVERSION=1.5.1 installer\AshtadhyayiExplorer.nsi
+;     makensis /DVERSION=1.7.0 installer\AshtadhyayiExplorer.nsi
 ;
 ; It installs for the person who runs it, in their own folder (no administrator rights are needed), so
 ; the program can keep its settings, bookmarks, notes and the texts in the data folder next to itself.
@@ -10,9 +10,10 @@
 Unicode true
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
+!include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.5.1"
+  !define VERSION "1.7.0"
 !endif
 !define APPNAME "Ashtadhyayi Explorer"
 !define EXE "AshtadhyayiExplorer.exe"
@@ -55,12 +56,46 @@ VIAddVersionKey "LegalCopyright" "GNU General Public License v3"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
+; Windows does not let go of the files of a program that is open: ask to close it, and change nothing before.
+!macro CLOSED ID
+  again_${ID}:
+  Delete "$INSTDIR\${EXE}"
+  ${If} ${FileExists} "$INSTDIR\${EXE}"
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Ashtadhyayi Explorer is open. Close it, then press Retry." /SD IDCANCEL IDRETRY again_${ID}
+    SetErrorLevel 2
+    Abort "Ashtadhyayi Explorer is open. Nothing was changed."
+  ${EndIf}
+!macroend
+
+Var Portable
+
+; A portable copy keeps everything in its own folder: no shortcuts, no uninstaller, nothing in the registry. The installer
+; brings one up to date when portable.txt is in the chosen folder, or makes one with the word /PORTABLE:
+;     AshtadhyayiExplorer-1.7.0-setup.exe /PORTABLE /D=E:\Books\AshtadhyayiExplorer
+Function .onInit
+  StrCpy $Portable 0
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/PORTABLE" $R1
+  ${IfNot} ${Errors}
+    StrCpy $Portable 1
+  ${EndIf}
+FunctionEnd
+
 Section "Ashtadhyayi Explorer (required)" SecProgram
   SectionIn RO
+  ${If} ${FileExists} "$INSTDIR\portable.txt"
+    StrCpy $Portable 1
+  ${EndIf}
+  !insertmacro CLOSED install
   SetOutPath "$INSTDIR"
   ; An earlier version is replaced. The data folder (settings, bookmarks, notes, texts) stays.
   RMDir /r "$INSTDIR\_internal"
   File /r "${SOURCE}\*.*"
+  ${If} $Portable == 1
+    File "portable.txt"
+    Goto done
+  ${EndIf}
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
   CreateDirectory "$SMPROGRAMS\${APPNAME}"
@@ -75,10 +110,13 @@ Section "Ashtadhyayi Explorer (required)" SecProgram
   WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoRepair" 1
+  done:
 SectionEnd
 
 Section "Shortcut on the desktop" SecDesktop
-  CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\${EXE}"
+  ${If} $Portable == 0
+    CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\${EXE}"
+  ${EndIf}
 SectionEnd
 
 Section "Download the texts now (needs internet)" SecTexts
@@ -99,6 +137,7 @@ SectionEnd
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 Section "Uninstall"
+  !insertmacro CLOSED uninstall
   Delete "$DESKTOP\${APPNAME}.lnk"
   RMDir /r "$SMPROGRAMS\${APPNAME}"
   RMDir /r "$INSTDIR\_internal"
@@ -113,6 +152,7 @@ Section "Uninstall"
   Delete "$INSTDIR\data\koshaindex.db"
   Delete "$APPDATA\AshtadhyayiExplorer\koshaindex.db"
   RMDir /r "$INSTDIR\data\vidyut"
+  RMDir /r "$INSTDIR\data\cache"
   RMDir /r "$APPDATA\AshtadhyayiExplorer\vidyut"
   MessageBox MB_YESNO|MB_ICONQUESTION "Also remove your settings, bookmarks and study notes?" /SD IDNO IDNO keep
     RMDir /r "$INSTDIR\data"

@@ -101,6 +101,7 @@ def _build(target, signature, names):
         temp.unlink()
     connection = sqlite3.connect(str(temp))
     try:
+        connection.execute("PRAGMA temp_store = MEMORY")     # no files in the temporary folder of Windows
         connection.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)")
         connection.execute("CREATE TABLE entry (word TEXT, dict TEXT, body BLOB)")
         _progress[:] = [0, len(names)]
