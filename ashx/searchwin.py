@@ -16,6 +16,7 @@ Alt+Down and Alt+Up (in the results or the details) and Ctrl+PageDown and Ctrl+P
 tab) show the next or previous result in the details and speak it with the start of its text.
 After a search the results get the focus and the number of results and the first one are spoken.
 Escape goes back to the place the tab was opened from and keeps the results; Ctrl+D or Ctrl+K comes back.
+The Applications key, Shift+F10 or a right click opens a menu of what can be done with the result.
 
 The verb forms and the dictionaries are read into indexes once, in the background. While that runs the
 window says so with how far it is, searches what it can at once, and searches again when it is ready.
@@ -24,9 +25,10 @@ window says so with how far it is, searches what it can at once, and searches ag
 import ui
 import wx
 
-from . import appstate, koshaindex, lookup, sections, verbforms
+from . import appstate, ctxmenu, koshaindex, lookup, sections, verbforms
 from .common import copyAndSay, runAsync
 from .search import findDhatus
+from .textwin import wordOf
 
 ALT_KEYS = {ord("S"): "box", ord("R"): "results", ord("D"): "details"}
 
@@ -98,6 +100,8 @@ class SearchPanel(wx.Panel):
         self.results.Bind(wx.EVT_LISTBOX, lambda e: self.showDetail())
         self.results.Bind(wx.EVT_LISTBOX_DCLICK, lambda e: self.activate())
         close.Bind(wx.EVT_BUTTON, lambda e: self.close())
+        ctxmenu.bind(self.results, self.resultMenu, onSelect=self.showDetail, run=self.main._run)
+        ctxmenu.bind(self.details, self.detailMenu, run=self.main._run)
         self.Bind(wx.EVT_CHAR_HOOK, self._onKey)
         self.Bind(wx.EVT_CHILD_FOCUS, self._onChildFocus)
         self.timer = wx.Timer(self)
@@ -122,6 +126,44 @@ class SearchPanel(wx.Panel):
 
     def activate(self):
         """Enter on a result."""
+
+    def openLabel(self):
+        """What Enter does on the selected result, for its menu."""
+        return _("&Open\tEnter")
+
+    # ----- the menus of the Applications key -----
+
+    def resultMenu(self):
+        """The menu of the list of results: what the buttons and keys of the tab do with the selected one."""
+        chosen = self.selectedValue() is not None
+        index = self.results.GetSelection()
+        return ([(self.openLabel(), self.activate, chosen), None]
+                + [(label, handler, bool(self.items)) for label, handler in self.actions()]
+                + [None, (_("&Copy this line\tCtrl+C"), lambda: copyAndSay(self.results.GetStringSelection()), chosen),
+                   (_("Copy the details\tCtrl+Shift+C"), self.copyAll, bool(self.details.GetValue())), None,
+                   (_("&Next result\tAlt+Down"), lambda: self.stepResult(1), 0 <= index < len(self.items) - 1),
+                   (_("&Previous result\tAlt+Up"), lambda: self.stepResult(-1), index > 0)]
+                + self._tabMenu())
+
+    def detailMenu(self):
+        """The menu of the details of a result."""
+        index = self.results.GetSelection()
+        selected = self.details.GetStringSelection()
+        return [(_("&Copy the selected text\tCtrl+C"), lambda: copyAndSay(selected), bool(selected)),
+                (_("Select &all\tCtrl+A"), self.details.SelectAll, bool(self.details.GetValue())),
+                (_("Copy the details\tCtrl+Shift+C"), self.copyAll, bool(self.details.GetValue())), None,
+                (_("Look up the word in the dictionaries\tCtrl+K"),
+                 lambda: self.main.lookUp(word=wordOf(self.details), parent=self.details),
+                 bool(wordOf(self.details))), None,
+                (_("&Next result\tAlt+Down"), lambda: self.stepResult(1), 0 <= index < len(self.items) - 1),
+                (_("&Previous result\tAlt+Up"), lambda: self.stepResult(-1), index > 0)] + self._tabMenu()
+
+    def _tabMenu(self):
+        return [None, (_("New &search\tAlt+S"), self._toBox), (_("&Close the tab\tCtrl+W"), self.close)]
+
+    def _toBox(self):
+        self.box.SetFocus()
+        self.box.SelectAll()
 
     def notReady(self):
         """What the window says while its index is being made, or "" when it is ready."""
@@ -424,6 +466,17 @@ class DhatuSearchPanel(SearchPanel):
     def activate(self):
         self.openMain()
 
+    def openLabel(self):
+        return _("Open the &main forms") + "\tEnter"
+
+    def resultMenu(self):
+        """Open the main forms is the first line already; the table and the prakriya need a form."""
+        value = self.selectedValue()
+        form = value is not None and value[0] == "form"
+        entries = [entry for entry in super().resultMenu() if entry is None or entry[1] != self.openMain]
+        return [entry if entry is None or entry[1] not in (self.openTable, self.prakriya)
+                else (entry[0], entry[1], form) for entry in entries]
+
     def _base(self):
         value = self.selectedValue()
         if value is None:
@@ -524,6 +577,18 @@ class DictionaryPanel(SearchPanel):
             return _("{word}: Enter looks this word up.").format(word=appstate.show(data))
         name, entries = data
         return "\n\n".join(appstate.show(e) for e in entries if e)
+
+    def openLabel(self):
+        value = self.selectedValue()
+        if value is not None and value[0] == "word":
+            return _("&Look this word up") + "\tEnter"
+        return _("&Go to its entries") + "\tEnter"
+
+    def resultMenu(self):
+        """Read all needs entries; the choice of the dictionaries is always possible."""
+        found = bool(self.items) and self.items[0][1][0] == "dict"
+        return [entry if entry is None or entry[1] not in (self.readAll, self.choose)
+                else (entry[0], entry[1], found or entry[1] == self.choose) for entry in super().resultMenu()]
 
     def activate(self):
         value = self.selectedValue()

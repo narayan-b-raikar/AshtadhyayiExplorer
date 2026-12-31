@@ -8,7 +8,7 @@ Alt+Down and Alt+Up (or Ctrl+PageDown and Ctrl+PageUp) show the next or previous
 Explorer list in the same tab, so a commentary can be read sutra after sutra.
 A text with headings (the dictionaries of a look-up) moves among them with Alt+Down and Alt+Up.
 Ctrl+K looks up the selected word, or the word at the cursor, in the dictionaries.
-The Applications key (or Shift+F10) shows these commands in a menu.
+The Applications key, Shift+F10 or a right click shows these commands in a menu at the cursor.
 Escape or Ctrl+W closes the tab and returns to the Explorer list.
 """
 
@@ -17,6 +17,7 @@ import unicodedata
 import ui
 import wx
 
+from . import ctxmenu
 from .common import copyAndSay
 from .forms import askText
 
@@ -97,7 +98,7 @@ class TextPanel(wx.Panel):
         sizer.Add(self._text, 1, wx.EXPAND | wx.ALL, 6)
         self.SetSizer(sizer)
         self.Bind(wx.EVT_CHAR_HOOK, self._onKey)
-        self._text.Bind(wx.EVT_CONTEXT_MENU, lambda e: self.showMenu())
+        ctxmenu.bind(self._text, self.commands)
         self._text.SetInsertionPoint(0)
 
     # ----- for the main window -----
@@ -114,7 +115,9 @@ class TextPanel(wx.Panel):
 
     def commands(self):
         """(label with its key, handler) of the reading tab, for its menu."""
-        items = [(_("Find...\tCtrl+F"), self.findText), (_("Find next\tF3"), self.findNext),
+        items = [(_("&Copy the selected text\tCtrl+C"), self.copySelection, bool(self._text.GetStringSelection())),
+                 (_("Select &all\tCtrl+A"), self._text.SelectAll), None,
+                 (_("Find...\tCtrl+F"), self.findText), (_("Find next\tF3"), self.findNext),
                  (_("Find previous\tShift+F3"), lambda: self.findNext(-1)),
                  (_("Go to line...\tCtrl+L"), self.goToLine), None,
                  (_("Copy all\tCtrl+Shift+C"), self.copyAll), (_("Save as text file...\tCtrl+S"), self._saveAs)]
@@ -128,18 +131,6 @@ class TextPanel(wx.Panel):
                       (_("Previous dictionary\tAlt+Up"), lambda: self.moveToMark(-1))]
         items += [None, (_("Close the tab\tCtrl+W"), self.close)]
         return items
-
-    def showMenu(self):
-        menu = wx.Menu()
-        for entry in self.commands():
-            if entry is None:
-                menu.AppendSeparator()
-                continue
-            label, handler = entry
-            item = menu.Append(wx.ID_ANY, label.replace("\t", "  "))
-            self.Bind(wx.EVT_MENU, lambda e, h=handler: h(), item)
-        self.PopupMenu(menu)
-        menu.Destroy()
 
     def close(self):
         self.host.closeTab(self)
@@ -173,8 +164,6 @@ class TextPanel(wx.Panel):
         plain = not event.HasAnyModifiers()
         if (key == wx.WXK_ESCAPE and plain) or (ctrl and not shift and key == ord("W")):
             self.close()
-        elif (key == wx.WXK_F10 and shift and not ctrl and not alt) or key == wx.WXK_WINDOWS_MENU:
-            self.showMenu()
         elif ctrl and key in (wx.WXK_PAGEDOWN, wx.WXK_PAGEUP):
             self.nextPlace(1 if key == wx.WXK_PAGEDOWN else -1)
         elif alt and not shift and key in (wx.WXK_DOWN, wx.WXK_UP):

@@ -101,7 +101,8 @@ Gurmukhi, Oriya or IAST (View, Script). The menus can be in English or Sanskrit 
 | Ctrl+F, Ctrl+Shift+F | Filter the list, show all again |
 | Ctrl+B, Ctrl+Shift+B | Add or remove a bookmark, show the bookmarks |
 | Ctrl+N, Ctrl+Shift+N | Write a note, show the notes |
-| F4 | Reading tab (Alt+Down and Alt+Up read on, Ctrl+F finds, Escape closes; the Applications key shows its commands) |
+| F4 | Reading tab (Alt+Down and Alt+Up read on, Ctrl+F finds, Escape closes) |
+| Applications key, Shift+F10, right click | A menu of what can be done with the selected item, result, step or text |
 | Ctrl+C, Ctrl+Shift+C | Copy the name, copy the whole text |
 | F1 | All the keys |
 

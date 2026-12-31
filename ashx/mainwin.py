@@ -8,8 +8,9 @@ Everything is in this one window, so Alt+Tab lists Ashtadhyayi Explorer once, as
 F6 moves between the Explorer list and the open tab, Ctrl+Tab and Ctrl+Shift+Tab go to the next and
 previous tab, Ctrl+W (or Escape in a reading tab) closes the tab.
 The Explorer works like Windows Explorer: Enter opens a folder (or an item in the reading tab), Backspace
-goes up, Alt+Left and Alt+Right go back and forward. Every command is in the menus with its key, and every
-change of place is spoken through the screen reader.
+goes up, Alt+Left and Alt+Right go back and forward. Every command is in the menus with its key, the
+Applications key opens a menu of what can be done with the selected item, and every change of place is
+spoken through the screen reader.
 """
 
 import os
@@ -18,7 +19,7 @@ import sys
 import ui
 import wx
 
-from . import (NAME, VERSION, appstate, getdata, i18n, koshaindex, lookup, prakriya, search, searchwin,
+from . import (NAME, VERSION, appstate, ctxmenu, getdata, i18n, koshaindex, lookup, prakriya, search, searchwin,
                sections, verbforms)
 from .common import copyAndSay, logError, openInBrowser, runAsync
 from .forms import ChecksDialog, FormDialog, StepsDialog, askText, pickOne, showError, showInfo
@@ -36,7 +37,9 @@ F6: between the Explorer list and the open tab
 Ctrl+Tab, Ctrl+Shift+Tab: the next or previous tab
 Ctrl+W: close the tab (Escape closes a reading tab too). The Dhatu search and the Dictionaries keep their
 results when their tab is closed: Ctrl+D or Ctrl+K brings them back.
-Applications key (or Shift+F10) in a reading tab: a menu of its commands
+Applications key, Shift+F10 or a right click: a menu of what can be done here. It opens in the list, the
+details box, the reading tab, the results and the details of the Dhatu search and the Dictionaries, and in
+the list of the steps of a prakriya.
 
 In the list
 Enter: open a folder, go to a bookmark or search result, or read an item in the reading tab
@@ -158,6 +161,9 @@ class MainFrame(wx.Frame):
         self.SetMenuBar(self.makeMenus())
         self.list.Bind(wx.EVT_LISTBOX, lambda e: self.showDetail())
         self.list.Bind(wx.EVT_LISTBOX_DCLICK, lambda e: self.openSelected())
+        ctxmenu.bind(self.list, self.itemMenu, onSelect=self.showDetail, run=self._run)
+        ctxmenu.bind(self.details, self.detailMenu, run=self._run)
+        ctxmenu.bind(self.tabs, self.tabMenu, run=self._run)
         self.Bind(wx.EVT_CHAR_HOOK, self._onKey)
         self.Bind(wx.EVT_CLOSE, self.onClose)
         # Coming back from another program (Alt+Tab) puts the focus where it was: the list, the details
@@ -299,6 +305,65 @@ class MainFrame(wx.Frame):
         except Exception as error:      # keep the program alive; show and log the problem
             logError(f"{type(error).__name__}: {error}", withTrace=True)
             showError(self, _("Unexpected error: {err}").format(err=error))
+
+    # ----- the menus of the Applications key -----
+
+    def itemMenu(self):
+        """The menu of the Explorer list: what fits the selected item. An empty list has the moves."""
+        node = self.selected()
+        moves = [(_("&Up one level (Backspace)"), self.up, self.current.parent is not None),
+                 (_("&Back\tAlt+Left"), self.goBack, bool(self.back)), None,
+                 (_("&Filter this list...\tCtrl+F"), self.filterList),
+                 (_("&Clear the filter\tCtrl+Shift+F"), self.clearFilter, bool(self.filterText))]
+        if node is None:
+            return moves
+        opens = node.isFolder or bool(node.target)
+        return [(_("&Open (Enter)"), self.openSelected) if opens else None,
+                (_("&Reading tab\tF4"), self.openReader),
+                (_("Open on the &website"), self.openWebsite, self._hasPage(node)), None] + self._aboutItem(node) + [
+                None, (_("Copy the &name\tCtrl+C"), lambda: copyAndSay(self.fullTitle(node))),
+                (_("&Copy the text\tCtrl+Shift+C"), lambda: copyAndSay(self.detailText(node))), None] + moves
+
+    def detailMenu(self):
+        """The menu of the details box: its text, the word at the cursor, and the item it is about."""
+        node = self.selected()
+        selected = self.details.GetStringSelection()
+        word = wordOf(self.details)
+        entries = [(_("&Copy the selected text\tCtrl+C"), lambda: copyAndSay(selected), bool(selected)),
+                   (_("Select &all\tCtrl+A"), self.details.SelectAll, bool(self.details.GetValue())),
+                   (_("&Copy the text\tCtrl+Shift+C"), lambda: copyAndSay(self.details.GetValue()),
+                    bool(self.details.GetValue())), None,
+                   (_("Look up the word in the dictionaries\tCtrl+K"),
+                    lambda: self.lookUp(word=word, parent=self.details), bool(word))]
+        if node is not None:
+            entries += [None, (_("&Reading tab\tF4"), self.openReader)] + self._aboutItem(node)
+        return entries
+
+    def tabMenu(self):
+        """The menu on the names of the tabs, and on the buttons of a tab."""
+        several = self.tabs.GetPageCount() > 1
+        return [(_("Next tab (Ctrl+Tab)"), lambda: self.cycleTab(1), several),
+                (_("Previous tab (Ctrl+Shift+Tab)"), lambda: self.cycleTab(-1), several),
+                (_("&Close the tab\tCtrl+W"), self.closeCurrentTab), None,
+                (_("Between the list and the tab (F6)"), self.switchPane)]
+
+    def _aboutItem(self, node):
+        """References, prakriya, bookmark and note of the selected item."""
+        path = node.target or node.path
+        marked = appstate.userdata.isBookmarked(path)
+        entries = [(_("&References in the text...\tCtrl+R"), self.showReferences)]
+        if prakriya.placeOf(path) is not None:
+            entries.append((_("Pra&kriya of a form...\tCtrl+P"), self.showPrakriya))
+        return entries + [None, (_("Remove the &bookmark\tCtrl+B") if marked else _("Add a &bookmark\tCtrl+B"),
+                                 self.toggleBookmark),
+                          (_("&Write a note...\tCtrl+N"), self.writeNote)]
+
+    def _hasPage(self, node):
+        while node is not None:
+            if node.url:
+                return True
+            node = node.parent
+        return False
 
     def _status(self, text):
         try:
