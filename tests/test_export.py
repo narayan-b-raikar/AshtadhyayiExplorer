@@ -145,6 +145,10 @@ def pdf():
     check(sys.platform != "win32" or any(b"Nirmala" in f for f in fonts), "in the font of Windows for Indian scripts")
     check(not list(folder.iterdir()), f"nothing is left of the work {list(folder.iterdir())}")
     started = time.time()
+    export.writePdf(work / "whole.pdf", "PDF", exporting.blocks([TEXT], CHOSEN), folder)
+    whole = pages(work / "whole.pdf")[0]
+    check(whole > 5 * count, f"the whole text: {whole} pages in {time.time() - started:.0f} s")
+    started = time.time()
     try:
         export.writePdf(work / "stopped.pdf", "PDF", exporting.blocks([TEXT], CHOSEN), folder,
                         cancelled=lambda: bool(said[1:]), printing=lambda: said.append(1))
@@ -258,7 +262,11 @@ def dialogs(wx):
         yield 6
         box = next((w for w in wx.GetTopLevelWindows() if isinstance(w, exportwin.WorkDialog)), None)
         check(box is not None and wx.Window.FindFocus() is box.button, "a window with the progress has the focus")
-        wx.UIActionSimulator().Char(wx.WXK_ESCAPE)
+        if sys.platform == "win32":                             # to the window itself: another one can be in front here
+            import ctypes
+            ctypes.windll.user32.PostMessageW(ctypes.c_void_p(box.button.GetHandle()), 0x100, 0x1B, 0)
+        else:
+            wx.UIActionSimulator().Char(wx.WXK_ESCAPE)
         for _turn in range(20):
             yield 0.5
             if any("was stopped" in s for s in spoken):
