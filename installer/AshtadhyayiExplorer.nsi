@@ -120,6 +120,9 @@ Section "Shortcut on the desktop" SecDesktop
 SectionEnd
 
 Section "Download the texts now (needs internet)" SecTexts
+  ${If} ${Silent}         ; nobody is there to answer: the program offers the download when it starts
+    Return
+  ${EndIf}
   DetailPrint "Downloading the texts of ashtadhyayi.com. A window shows the progress."
   ExecWait '"$INSTDIR\${EXE}" --get-data' $0
   ${If} $0 == 0

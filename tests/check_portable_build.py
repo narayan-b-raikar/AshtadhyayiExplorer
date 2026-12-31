@@ -59,6 +59,33 @@ def textOf(window):
     return text.value
 
 
+described = {}
+
+
+def describe(window, title):
+    """What a dialog of Windows says that keeps its text in no window of its own: asked as a screen reader does."""
+    if (window, title) not in described:
+        script = ("Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes;"
+                  "[Console]::OutputEncoding=[Text.Encoding]::UTF8;"
+                  f"$d=[Windows.Automation.AutomationElement]::FromHandle([IntPtr]{window});"
+                  "$d.FindAll('Descendants',[Windows.Automation.Condition]::TrueCondition)|%{$_.Current.Name}")
+        try:
+            said = subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, timeout=40)
+            text = said.stdout.decode("utf-8", "replace").strip()
+        except subprocess.TimeoutExpired:
+            text = ""
+        if len(text) < 30:
+            return text                     # it is only being made
+        described[window, title] = text
+    return described[window, title]
+
+
+def press(window, button):
+    """Press OK (1), Yes (6) or No (7) of a dialog, of either kind."""
+    user32.PostMessageW(wintypes.HWND(window), 0x0466, button, 0)       # TDM_CLICK_BUTTON
+    user32.PostMessageW(wintypes.HWND(window), 0x0111, button, 0)       # WM_COMMAND
+
+
 def windows(folder):
     """[(window, class, title, text inside)] of the programs that run from folder."""
     found = []
@@ -82,7 +109,8 @@ def windows(folder):
             found.append((window, kind.value, textOf(window), " ".join(texts)))
         return True
     user32.EnumWindows(look, 0)
-    return found
+    return [(window, kind, title, describe(window, title) if kind == "#32770" and len(text.strip()) < 30 else text)
+            for window, kind, title, text in found]
 
 
 def running(folder):
@@ -170,7 +198,8 @@ class Watch(threading.Thread):
 # Windows and the build machine write these for every program
 NOISE = ("\\microsoft\\windows\\", "\\connecteddevicesplatform", "ntuser.dat", "\\microsoft\\clr_", "\\packages\\microsoft",
          "\\d3dscache", "\\crashdumps", "\\usrclass.dat", "\\.dotnet", "\\diagnostics\\", "\\microsoft\\internet explorer\\",
-         "\\iconcache", "\\cryptneturlcache", "\\microsoft\\onedrive", "\\microsoft\\edge")
+         "\\iconcache", "\\cryptneturlcache", "\\microsoft\\onedrive", "\\microsoft\\edge", "\\mozilla", "\\temp\\firefox",
+         "\\microsoft\\powershell", "\\tokenbroker")
 
 
 def ownFiles(paths):
@@ -313,7 +342,7 @@ def refused(folder):
         check(found is not None, f"a folder that cannot be written is told ({windows(folder)})")
         if found:
             print("    ", found[3][:300].replace("\n", " "))
-            user32.PostMessageW(wintypes.HWND(found[0]), 0x0010, 0, 0)
+            press(found[0], 1)
         check(until(lambda: not running(folder), 20) is not None, "and the program closes")
     finally:
         subprocess.run(["icacls", str(folder), "/remove:d", "*S-1-1-0"], check=True, capture_output=True)
@@ -324,7 +353,7 @@ def refused(folder):
     found = dialog(inside, "from inside the zip file")
     check(found is not None, f"a start from inside the zip is told ({windows(inside)})")
     if found:
-        user32.PostMessageW(wintypes.HWND(found[0]), 0x0010, 0, 0)
+        press(found[0], 1)
     until(lambda: not running(inside), 20)
     check(not (inside / "data").exists(), "and nothing is written there")
     shutil.rmtree(inside.parent, ignore_errors=True)
@@ -342,11 +371,11 @@ def firstStart():
     found = dialog(new, "starts for the first time")
     check(found is not None and "1 notes, 1 bookmarks" in found[3], f"it asks whether to copy ({found and found[3][:200]})")
     if found:
-        user32.PostMessageW(wintypes.HWND(found[0]), 0x0111, 6, 0)             # Yes
+        press(found[0], 6)                                                      # Yes
     found = dialog(new, "Copied: your settings and", 120)
     check(found is not None, f"and says that it was copied ({windows(new)})")
     if found:
-        user32.PostMessageW(wintypes.HWND(found[0]), 0x0010, 0, 0)
+        press(found[0], 1)
     check(mainWindow(new) is not None, "then the window opens")
     time.sleep(1)
     check(close(new), "and closes")
@@ -384,7 +413,7 @@ def together(folder):
     time.sleep(3)
     box = next((w for w in windows(other) if w[1] == "#32770"), None)
     if box:
-        user32.PostMessageW(wintypes.HWND(box[0]), 0x0111, 7, 0)               # No: it asks to download its texts
+        press(box[0], 7)                                                        # No: it asks to download its texts
         time.sleep(1)
     check(close(folder) and close(other, name), "both close")
     after = prints(folder)

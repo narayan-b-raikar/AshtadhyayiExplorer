@@ -15,8 +15,9 @@ def _keepInside():
         return                              # opened from inside the zip: the program does not go on
     try:
         os.makedirs(place, exist_ok=True)
-        with tempfile.TemporaryFile(dir=place):
-            pass
+        probe = os.path.join(place, f".write-test-{os.getpid()}")      # not with tempfile: in a folder that Windows
+        os.close(os.open(probe, os.O_CREAT | os.O_EXCL | os.O_WRONLY))  # refuses it tries new names without an end
+        os.unlink(probe)
         tempfile.tempdir = place
     except OSError:
         pass
