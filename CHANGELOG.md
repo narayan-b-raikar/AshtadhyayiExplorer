@@ -9,6 +9,10 @@
 * File, Save a backup and Bring back a backup: notes, bookmarks and settings in one file.
 * Notes are safer: a copy is kept for every day, a damaged notes file goes on from the copy instead of an empty one, and
   the program opens only once, so two windows cannot write over each other's notes.
+* File, Export to Word or PDF (Ctrl+Shift+S): the texts you tick, with the commentaries you tick, as a Word document with
+  headings for screen readers, or as a PDF with a list of contents for reading with the eyes and for printing. The whole
+  text, or only the adhyaya, pada, sutra or chapter you are in. The Siddhanta Kaumudi and the Laghu Siddhanta Kaumudi can
+  be exported in their own order with their commentaries.
 * The installer asks to close the program when it is open. Help, About says where your files are.
 
 ## 1.6.0 - unreleased

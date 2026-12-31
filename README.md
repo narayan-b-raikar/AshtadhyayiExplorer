@@ -124,6 +124,7 @@ AshtadhyayiExplorer\
 | Alt+S, Alt+R, Alt+D | In the Dhatu search and Dictionaries tabs: the search box, the results, the details. Escape goes back where you came from and keeps the results |
 | Alt+Down, Alt+Up | In the results or details of a search: the next or previous result (in the Dictionaries, the next dictionary), read at once |
 | Ctrl+PageDown, Ctrl+PageUp | The same from anywhere in the Dhatu search or Dictionaries tab |
+| Ctrl+Shift+S | Export texts with the commentaries you choose to Word (headings, for screen readers) or PDF (for printing and reading with the eyes) |
 | Ctrl+I | Where am I: the place and the number of the item |
 | Ctrl+1 to Ctrl+6 | Sutras, dhatus, noun forms, krit suffixes, ganapatha, dictionaries |
 | Ctrl+F, Ctrl+Shift+F | Filter the list, show all again |
@@ -196,12 +197,14 @@ before it removes the settings, bookmarks and notes.
   start, installer, updates). `ashx/appstate.py`: settings, bookmarks, notes. `ashx/backup.py`: the backup.
 - `ashx/portable.py`, `ashx/firststart.py`: where the files are, the first start and copying from another copy
   (the same in Tarkakosha Explorer).
+- `ashx/exportwin.py`, `ashx/export.py`: the dialogs of the export, and the Word and PDF files (the same in Tarkakosha
+  Explorer); `ashx/exporting.py`: the texts and commentaries for them. The PDF is made by Microsoft Edge, without a window.
 - `installer/AshtadhyayiExplorer.nsi`: the NSIS installer.
 - `ashx/markup.py`, `ashx/translit.py`, `ashx/i18n.py`: the text markup, scripts and menu language.
 - `ui.py`: speech through the screen reader.
 - `tests/`: `test_lookup.py` checks the dictionaries, `test_window.py` the window, its tabs and keys
   (with wxPython). GitHub Actions runs both on Windows and builds the program
-  (`.github/workflows/windows.yml`); `test_portable.py` checks the data folder, and `check_portable_build.py` the built zip and installer. The
+  (`.github/workflows/windows.yml`); `test_portable.py` checks the data folder, `test_export.py` the Word and PDF files, and `check_portable_build.py` the built zip and installer. The
   portable copy and the installer are kept with the run for 30 days.
 
 ## License

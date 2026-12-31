@@ -20,7 +20,7 @@ import sys
 import ui
 import wx
 
-from . import (NAME, VERSION, appstate, backup, ctxmenu, firststart, getdata, i18n, koshaindex, lookup, portable,
+from . import (NAME, VERSION, appstate, backup, ctxmenu, exportwin, firststart, getdata, i18n, koshaindex, lookup, portable,
                prakriya, search, searchwin, sections, verbforms)
 from .common import copyAndSay, logError, openInBrowser, runAsync
 from .forms import ChecksDialog, FormDialog, StepsDialog, askText, confirm, pickOne, showError, showInfo
@@ -100,6 +100,13 @@ cursor, Ctrl+S saves, Escape or Ctrl+W closes the tab.
 Ctrl+C: copy the name of the item (in the details box: the selected text)
 Ctrl+Shift+C: copy the whole text
 
+Word and PDF
+Ctrl+Shift+S: export texts. Tick the texts, then the text itself and the commentaries you want, then choose a Word document
+(for screen readers: the texts, chapters, sutras and commentaries are headings) or a PDF (for reading with the eyes and for
+printing). Inside a text you can also choose only the adhyaya, pada, sutra or chapter you are in. The Siddhanta Kaumudi and
+the Laghu Siddhanta Kaumudi are in the list in their own order too, with their commentaries. The file is in the script
+chosen in View, Script. A PDF needs Microsoft Edge, which comes with Windows.
+
 Settings
 Ctrl+Comma: settings (language of the menus, script of the texts, digits, font size)
 View, Script: show the texts in Kannada, Telugu, Tamil, IAST and other scripts
@@ -146,6 +153,8 @@ class MainFrame(wx.Frame):
         # the open tabs, beside the Explorer; shown when the first one opens
         self.tabs = wx.Notebook(panel)
         self.tabs.Hide()
+        for control in (self.list, self.details):     # long lines must not push the tabs out of a small screen
+            control.SetMinSize((160, 80))
         self.applyFont()
 
         left = wx.BoxSizer(wx.VERTICAL)
@@ -239,6 +248,7 @@ class MainFrame(wx.Frame):
         bar = wx.MenuBar()
         self._add(bar, _("&File"), [
             (_("Check for &data updates..."), self.checkUpdates), None,
+            (_("&Export to Word or PDF...\tCtrl+Shift+S"), self.exportTexts), None,
             (_("&Save a backup..."), self.saveBackup),
             (_("&Bring back a backup..."), self.restoreBackup),
             (_("Bring notes and settings from another &copy..."), self.bringFromCopy),
@@ -334,7 +344,8 @@ class MainFrame(wx.Frame):
                 (_("&Reading tab\tF4"), self.openReader),
                 (_("Open on the &website"), self.openWebsite, self._hasPage(node)), None] + self._aboutItem(node) + [
                 None, (_("Copy the &name\tCtrl+C"), lambda: copyAndSay(self.fullTitle(node))),
-                (_("&Copy the text\tCtrl+Shift+C"), lambda: copyAndSay(self.detailText(node))), None] + moves
+                (_("&Copy the text\tCtrl+Shift+C"), lambda: copyAndSay(self.detailText(node))),
+                (_("&Export to Word or PDF...\tCtrl+Shift+S"), self.exportTexts), None] + moves
 
     def detailMenu(self):
         """The menu of the details box: its text, the word at the cursor, and the item it is about."""
@@ -1208,6 +1219,13 @@ class MainFrame(wx.Frame):
         _openPath(path)
 
     # ----- backup -----
+
+    def exportTexts(self):
+        """The texts and commentaries that the person chooses, as a Word document or a PDF."""
+        if getdata.missing():
+            showInfo(self, _("The texts are not on this computer yet."))
+            return
+        exportwin.run(self)
 
     def saveBackup(self):
         name = f"Ashtadhyayi Explorer {datetime.date.today().isoformat()}.zip"

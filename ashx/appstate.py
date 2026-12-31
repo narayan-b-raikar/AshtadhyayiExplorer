@@ -31,6 +31,10 @@ DEFAULTS = {
     "speakOnOpen": True,        # say the name of a folder and its first line when it opens
     "fontSize": 12,
     "lookupHistory": [],        # the words looked up in the dictionaries, the newest first
+    "exportFormat": "docx",     # docx or pdf: what the last export made
+    "exportNotes": True,        # the footnotes and other readings go into an export
+    "exportTexts": [],          # the texts of the last export
+    "exportParts": [],          # [[text, part]] that were ticked, for the next export
     "checkUpdatesAtStart": True,  # look for new texts of ashtadhyayi.com once a day, when the program starts
     "lastUpdateCheck": "",      # the day of that look (2026-12-14)
 }

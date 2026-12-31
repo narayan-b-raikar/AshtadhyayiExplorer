@@ -46,6 +46,7 @@ SANSKRIT = {
     "&Script": "&लिपिः", "&Western digits (0-9)": "&पाश्चात्त्याङ्काः (0-9)",
     "&Settings...\tCtrl+,": "&विन्यासाः...\tCtrl+,", "Open the &error log": "&दोषपत्रम् उद्घाटय",
     "&Keys\tF1": "&कुञ्जिकाः\tF1", "&About": "&परिचयः",
+    "&Export to Word or PDF...\tCtrl+Shift+S": "Word अथवा PDF &निर्यातय...\tCtrl+Shift+S",
     "&Save a backup...": "&सुरक्षाप्रतिं रक्ष...", "&Bring back a backup...": "सुरक्षाप्रतिं &पुनः आनय...",
     "Save a backup": "सुरक्षाप्रतिं रक्ष", "Bring back a backup": "सुरक्षाप्रतिं पुनः आनय",
     "Bring notes and settings from another &copy...": "अन्यस्याः प्रतेः टिप्पणीः विन्यासान् च &आनय...",

@@ -221,7 +221,7 @@ class ChecksDialog(wx.Dialog):
     entry (the list is a Windows list view with check boxes, which screen readers read with its state).
     After ShowModal, ticked() gives True or False for each entry."""
 
-    def __init__(self, parent, title, prompt, labels, checked):
+    def __init__(self, parent, title, prompt, labels, checked, okLabel=None):
         super().__init__(parent, title=title, size=(640, 600), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         self._labels = list(labels)
         sizer = wx.BoxSizer(wx.VERTICAL)
@@ -237,8 +237,10 @@ class ChecksDialog(wx.Dialog):
                 self._list.CheckItem(index, bool(on))
             self._list.SetColumnWidth(0, 580)
             if self._labels:
-                self._list.Select(0)
-                self._list.Focus(0)
+                first = next((i for i, on in enumerate(checked) if on), 0)
+                self._list.Select(first)
+                self._list.Focus(first)
+                self._list.EnsureVisible(first)
             control = self._list
         else:                                       # older wxPython
             self._checks = wx.CheckListBox(self, choices=self._labels)
@@ -255,7 +257,7 @@ class ChecksDialog(wx.Dialog):
         row.Add(clearAll, 0)
         sizer.Add(row, 0, wx.LEFT | wx.RIGHT, 8)
         buttons = wx.StdDialogButtonSizer()
-        ok = wx.Button(self, wx.ID_OK, label=_("OK"))
+        ok = wx.Button(self, wx.ID_OK, label=okLabel or _("OK"))
         ok.SetDefault()
         buttons.AddButton(ok)
         buttons.AddButton(wx.Button(self, wx.ID_CANCEL, label=_("Cancel")))
